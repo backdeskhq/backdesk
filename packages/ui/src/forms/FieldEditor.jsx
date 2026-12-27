@@ -1,0 +1,172 @@
+import React from "react";
+import _ from "lodash";
+import { Checkbox, CreatableSelect, Input, Select, Textarea } from "@/ui";
+
+import utils from "../helpers/utils";
+import modelsUtils from "../helpers/models";
+import DateTimeInput from "./DateTimeInput";
+import RefSelect from "./RefSelect";
+
+// Editor of a field of an item (item page in edition mode, creation of an item)
+// props: data (the item), attr (field path), modelConfig, handleChange(attr, value)
+
+// JSON (Mixed, arrays of objects): Monaco editor, loaded with the first JSON field shown
+const LazyJsonEditor = React.lazy(() => import("./JsonEditor"));
+const JsonEditor = (props) => (
+  <React.Suspense
+    fallback={<div className="h-[242px] animate-pulse rounded border border-solid border-border bg-fill" />}
+  >
+    <LazyJsonEditor {...props} />
+  </React.Suspense>
+);
+
+const FieldEditor = (props) => {
+  const dbNativeIds = [modelsUtils.getDbNativeId()];
+  const { data, attr, modelConfig } = props;
+
+  if (!data || !attr || !modelConfig) {
+    return <span className="text-xs text-danger-text">Invalid field</span>;
+  }
+
+  const fieldProperties = modelConfig.properties.find((prop) => prop.path === attr);
+  if (!fieldProperties) {
+    return <span className="text-xs text-muted">Unmanaged field: {attr}</span>;
+  }
+
+  const isRef = !!(fieldProperties.ref || fieldProperties.refPath);
+  const value = _.get(data, attr);
+  const type = fieldProperties.type || "";
+
+  // Ids are not editable
+  if (dbNativeIds.includes(attr)) {
+    return <span className="font-mono text-xs text-muted">{value || "—"}</span>;
+  }
+
+  const handleText = (event) => {
+    const finalData = isRef ? { type: "ref", id: event.target.value, label: event.target.value } : event.target.value;
+    props.handleChange(attr, finalData);
+  };
+
+  const handleSelect = (option) => {
+    let finalData = option ? option.value : null;
+    if (isRef) {
+      finalData = { type: "ref", id: option.value, label: option.label };
+    } else if (type.includes("Array")) {
+      finalData = option && option.length ? option.map((item) => item.value) : [];
+    }
+    props.handleChange(attr, finalData);
+  };
+
+  // References ------------------------------------------------------------------------
+  if (isRef) {
+    let modelRef = fieldProperties.ref || "";
+    // refPath: the referenced model depends on another field
+    if (!modelRef && fieldProperties.refPath && data[fieldProperties.refPath]) {
+      modelRef = data[fieldProperties.refPath];
+    }
+    const modelSlug = utils.getModelSlug(modelRef);
+    if (modelSlug) {
+      // null is an object: make sure there is an id
+      const formattedValue = _.isObject(value) && value.id ? { value: value.id, label: value.label } : null;
+      return <RefSelect name={attr} value={formattedValue} model={modelSlug} onChange={handleSelect} />;
+    }
+    return <Input name={attr} value={value ? value.id || value : ""} onChange={handleText} />;
+  }
+
+  if (type.toLowerCase() === "objectid") {
+    return <Input name={attr} value={value || ""} onChange={handleText} className="font-mono text-xs" />;
+  }
+
+  // Strings ---------------------------------------------------------------------------
+  if (type === "String") {
+    if (fieldProperties.enum) {
+      const options = fieldProperties.enum.map((e) => ({ value: e, label: e }));
+      return (
+        <Select
+          name={attr}
+          options={options}
+          value={value ? { value, label: value } : null}
+          onChange={handleSelect}
+          placeholder="Select a value…"
+        />
+      );
+    }
+    const text = value || "";
+    return text.length > 100 ? (
+      <Textarea name={attr} value={text} onChange={handleText} rows={5} />
+    ) : (
+      <Input name={attr} value={text} onChange={handleText} />
+    );
+  }
+
+  if (type === "Boolean") {
+    return (
+      <label className="inline-flex h-8 cursor-pointer items-center gap-2 text-sm text-foreground">
+        <Checkbox checked={!!value} onCheckedChange={() => props.handleChange(attr, !value)} />
+        {value ? "Yes" : "No"}
+      </label>
+    );
+  }
+
+  if (type === "Date" || type === "DateOnly") {
+    return (
+      <DateTimeInput
+        name={attr}
+        value={value || null}
+        withTime={type === "Date"}
+        onChange={(date) => props.handleChange(attr, date)}
+      />
+    );
+  }
+
+  if (type === "Number") {
+    return <Input type="number" name={attr} value={value ?? ""} onChange={handleText} step="any" />;
+  }
+
+  // Arrays of strings: labels ----------------------------------------------------------
+  if (type === "ArrayOfString") {
+    const formattedValue =
+      value && value.length
+        ? value.map((item) => (typeof item !== "object" ? { value: item, label: item } : item))
+        : null;
+    if (fieldProperties.enum) {
+      return (
+        <Select
+          name={attr}
+          isMulti
+          options={fieldProperties.enum.map((e) => ({ value: e, label: e }))}
+          value={formattedValue}
+          onChange={handleSelect}
+          placeholder="Select one or several values…"
+        />
+      );
+    }
+    return (
+      <CreatableSelect
+        name={attr}
+        isMulti
+        value={formattedValue}
+        onChange={handleSelect}
+        placeholder="Type a value and press Enter…"
+        formatCreateLabel={(input) => `Add “${input}”`}
+        noOptionsMessage={() => "Type a value and press Enter"}
+      />
+    );
+  }
+
+  // JSON -------------------------------------------------------------------------------
+  if (type.startsWith("Array")) {
+    return <JsonEditor value={value || []} onChange={(json) => props.handleChange(attr, json)} />;
+  }
+  if (type.startsWith("Mixed")) {
+    return <JsonEditor value={value || {}} onChange={(json) => props.handleChange(attr, json)} />;
+  }
+
+  return (
+    <span className="text-xs text-muted">
+      Unmanaged field: {attr} ({type})
+    </span>
+  );
+};
+
+export default FieldEditor;

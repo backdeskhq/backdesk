@@ -1,0 +1,16 @@
+{
+  "name": "backdesk-example-sqlite",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backdesk demo: an Express app with Sequelize and SQLite (Orvana, a fictional SaaS), zero setup",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "backdesk": "*",
+    "express": "^4.21.2",
+    "sequelize": "^6.37.5",
+    "sqlite3": "^5.1.7"
+  }
+}

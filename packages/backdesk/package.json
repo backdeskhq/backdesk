@@ -1,0 +1,70 @@
+{
+  "name": "backdesk",
+  "version": "0.1.0",
+  "description": "Self-hosted admin panel for your Express app: one line to mount, everything stored in your own MongoDB, PostgreSQL or MySQL database. With an MCP server for AI agents.",
+  "author": "Marc Delalonde",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "main": "index.js",
+  "bin": {
+    "backdesk": "bin/backdesk.js"
+  },
+  "files": [
+    "index.js",
+    "bin",
+    "src",
+    "ui",
+    "README.md",
+    "LICENSE.md"
+  ],
+  "keywords": [
+    "admin",
+    "admin-panel",
+    "back-office",
+    "self-hosted",
+    "express",
+    "mongoose",
+    "sequelize",
+    "mongodb",
+    "postgresql",
+    "mysql",
+    "mcp",
+    "ai-agents"
+  ],
+  "scripts": {
+    "test": "jest --runInBand --testTimeout=20000"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "json2csv": "^5.0.7",
+    "lodash": "^4.17.21",
+    "moment": "^2.30.1",
+    "qs": "^6.13.0",
+    "serialize-error": "^7.0.1"
+  },
+  "peerDependencies": {
+    "mongoose": ">=5.9",
+    "sequelize": ">=6"
+  },
+  "peerDependenciesMeta": {
+    "mongoose": {
+      "optional": true
+    },
+    "sequelize": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "mongodb-memory-server": "^10.4.3",
+    "mongoose": "^8.9.0",
+    "mysql2": "^3.27.0",
+    "pg": "^8.23.1",
+    "pg-hstore": "^2.3.4",
+    "sequelize": "^6.37.5",
+    "sqlite3": "^5.1.7",
+    "supertest": "^7.0.0"
+  }
+}

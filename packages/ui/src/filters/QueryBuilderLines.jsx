@@ -1,0 +1,391 @@
+import React from "react";
+import _ from "lodash";
+import {
+  Braces,
+  Calendar,
+  CaseSensitive,
+  FolderPlus,
+  Hash,
+  KeyRound,
+  Link2,
+  List,
+  Plus,
+  ToggleLeft,
+  X,
+} from "lucide-react";
+import { Button, Input, NativeSelect, Select, cn } from "@/ui";
+
+import cacheHelper from "../helpers/cache";
+import modelsUtils from "../helpers/models";
+import utils from "../helpers/utils";
+import DateTimeInput from "../forms/DateTimeInput";
+import RefSelect from "../forms/RefSelect";
+
+// Lines of a filter: "Where <field> <operator> <value>", joined by and / or, with nested groups (2 levels)
+// data: { operator: "and" | "or", list: [{ field, operator, value } | { type: "group", operator, list }] }
+
+const operatorList = _.keyBy(
+  [
+    { value: "is", label: "is", needValueField: true },
+    { value: "is_not", label: "is not", needValueField: true },
+
+    { value: "is_present", label: "is present", needValueField: false },
+    { value: "is_blank", label: "is blank", needValueField: false },
+
+    { value: "starts_with", label: "starts with", needValueField: true },
+    { value: "ends_with", label: "ends with", needValueField: true },
+    { value: "contains", label: "contains", needValueField: true },
+    { value: "not_contains", label: "not contains", needValueField: true },
+
+    { value: "is_true", label: "is true", needValueField: false },
+    { value: "is_false", label: "is false", needValueField: false },
+
+    { value: "is_greater_than", label: "is greater than", needValueField: true },
+    { value: "is_less_than", label: "is less than", needValueField: true },
+
+    { value: "is_before", label: "is before", needValueField: true },
+    { value: "is_after", label: "is after", needValueField: true },
+    { value: "is_today", label: "is today", needValueField: false },
+    { value: "was_yesterday", label: "was yesterday", needValueField: false },
+    { value: "was_in_previous_week", label: "was in previous week", needValueField: false },
+    { value: "was_in_previous_month", label: "was in previous month", needValueField: false },
+    { value: "was_in_previous_year", label: "was in previous year", needValueField: false },
+  ],
+  "value"
+);
+
+const getValue = (value) => (value ? { label: value, value } : null);
+const getOperatorValue = (value) => operatorList[value] || getValue(value);
+const doesOperatorNeedValueField = (operator) =>
+  !!operatorList[operator] && operatorList[operator].needValueField === true;
+
+// A filter is applied once it has a field, an operator and, when the operator needs one, a value
+const hasValue = (value) => value !== undefined && value !== null && value !== "";
+const isComplete = (line) =>
+  !!line.field && !!line.operator && (!doesOperatorNeedValueField(line.operator) || hasValue(line.value));
+
+// The filters to apply: the incomplete lines and the groups left empty are dropped
+export const cleanFilters = (data) => ({
+  ...data,
+  list: (data.list || [])
+    .map((line) => (line.type === "group" ? cleanFilters(line) : line))
+    .filter((line) => (line.type === "group" ? line.list.length > 0 : isComplete(line))),
+});
+
+// Number of complete filters, and of the started ones that are not (a field chosen, the value missing)
+export const countFilters = (data) =>
+  (data.list || []).reduce(
+    (count, line) => {
+      if (line.type === "group") {
+        const group = countFilters(line);
+        return { complete: count.complete + group.complete, incomplete: count.incomplete + group.incomplete };
+      }
+      if (isComplete(line)) {
+        return { ...count, complete: count.complete + 1 };
+      }
+      return line.field ? { ...count, incomplete: count.incomplete + 1 } : count;
+    },
+    { complete: 0, incomplete: 0 }
+  );
+
+// Icon of a field in the list of fields, by type
+const getFieldIcon = (field) => {
+  if (!field) {
+    return Braces;
+  }
+  if (field.ref) {
+    return Link2;
+  }
+  if (field.type?.toLowerCase() === "objectid") {
+    return KeyRound;
+  }
+  if (field.type === "String") {
+    return field.enum ? List : CaseSensitive;
+  }
+  return { Number: Hash, Boolean: ToggleLeft, Date: Calendar, DateOnly: Calendar }[field.type] || Braces;
+};
+
+const formatFieldOption = ({ label, icon: Icon }) => (
+  <span className="flex min-w-0 items-center gap-2">
+    {Icon && <Icon className="size-3.5 shrink-0 text-muted" aria-hidden="true" />}
+    <span className="truncate">{label}</span>
+  </span>
+);
+
+// Operators available for a field, by type
+const getOperators = (currentField) => {
+  if (!currentField) {
+    return [];
+  }
+  if (currentField.type?.toLowerCase() === "objectid") {
+    return [operatorList.is, operatorList.is_not];
+  } else if (currentField.type === "String" && currentField.enum) {
+    return [operatorList.is, operatorList.is_not, operatorList.is_present, operatorList.is_blank];
+  } else if (currentField.type === "String") {
+    return [
+      operatorList.is,
+      operatorList.is_not,
+      operatorList.starts_with,
+      operatorList.ends_with,
+      operatorList.contains,
+      operatorList.not_contains,
+      operatorList.is_present,
+      operatorList.is_blank,
+    ];
+  } else if (currentField.type === "Boolean") {
+    return [operatorList.is_true, operatorList.is_false];
+  } else if (currentField.type === "Number") {
+    return [
+      operatorList.is,
+      operatorList.is_not,
+      operatorList.is_greater_than,
+      operatorList.is_less_than,
+      operatorList.is_present,
+      operatorList.is_blank,
+    ];
+  } else if (currentField.type === "Date" || currentField.type === "DateOnly") {
+    return [
+      operatorList.is,
+      operatorList.is_not,
+      operatorList.is_before,
+      operatorList.is_after,
+      operatorList.is_today,
+      operatorList.was_yesterday,
+      operatorList.was_in_previous_week,
+      operatorList.was_in_previous_month,
+      operatorList.was_in_previous_year,
+      operatorList.is_present,
+      operatorList.is_blank,
+    ];
+  }
+  return [];
+};
+
+// A line: and / or, the filter (or the group), the remove button. Under 640 px the and / or goes above the filter,
+// which takes the whole width (the groups would be too narrow otherwise)
+const LineLayout = ({ join, remove, children }) => (
+  <div className="grid grid-cols-[minmax(0,1fr)_1.5rem] items-start gap-x-2 gap-y-1 sm:grid-cols-[4rem_minmax(0,1fr)_1.5rem]">
+    <div className="col-start-1 row-start-1 flex items-center sm:h-8">{join}</div>
+    <div className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-2 sm:row-start-1">{children}</div>
+    <div className="col-start-2 row-start-1 flex items-center justify-center max-sm:h-7 sm:col-start-3 sm:h-8">
+      {remove}
+    </div>
+  </div>
+);
+
+// Controlled: data comes from the parent (FiltersModal, or the parent group), onChange(data) gives it back
+// focusFirst: the field of the first line takes the focus (a group just added)
+const QueryBuilderLines = ({ modelSlug, data, onChange, level = 1, focusFirst = false }) => {
+  const isChild = level > 1;
+  const modelFields = React.useMemo(() => cacheHelper.getModelKeys(modelSlug), [modelSlug]);
+  const selectFields = React.useMemo(
+    () =>
+      modelFields.map((field) => ({
+        value: field.path,
+        label: modelsUtils.getFieldLabel(modelSlug, field.path),
+        icon: getFieldIcon(field),
+      })),
+    [modelFields, modelSlug]
+  );
+  const getField = (path) => modelFields.find((f) => f.path === path);
+
+  // Line whose next control takes the focus: the field of an added line, the value of a line whose field changed
+  const [focus, setFocus] = React.useState(focusFirst ? { key: 0, on: "field" } : null);
+
+  const setList = (list) => onChange({ ...data, list });
+  const updateLine = (key, changes) =>
+    setList(data.list.map((line, k) => (k === key ? { ...line, ...changes } : line)));
+
+  // A new field or operator resets the value; a new field selects its first operator
+  const changeField = (key, field) => {
+    const operators = getOperators(getField(field));
+    updateLine(key, { field, value: "", ...(operators.length ? { operator: operators[0].value } : {}) });
+    setFocus({ key, on: "value" });
+  };
+
+  const updateGroup = (key, group) => setList(data.list.map((line, k) => (k === key ? group : line)));
+
+  // The first line of the filters stays (emptied instead), a group keeps at least one line
+  const canRemove = data.list.length > 1 || (!isChild && (data.list[0].type === "group" || !!data.list[0].field));
+  const removeLine = (key) => setList(data.list.length > 1 ? data.list.filter((line, k) => k !== key) : [{}]);
+
+  const add = (line) => () => {
+    setFocus({ key: data.list.length, on: "field" });
+    setList([...data.list, line]);
+  };
+
+  const valueField = (line, key) => {
+    const currentField = getField(line.field);
+    if (!currentField || !doesOperatorNeedValueField(line.operator)) {
+      return null;
+    }
+    const modelRefSlug = currentField.ref ? utils.getModelSlug(currentField.ref) : null;
+    const autoFocus = focus?.key === key && focus.on === "value";
+
+    // refPath fields are not managed yet
+    if (modelRefSlug) {
+      return (
+        <RefSelect
+          value={line.value || null}
+          name="value"
+          model={modelRefSlug}
+          onChange={(value) => updateLine(key, { value })}
+        />
+      );
+    } else if (currentField.type === "String" && currentField.enum) {
+      return (
+        <Select
+          options={currentField.enum.map((value) => ({ value, label: value }))}
+          value={getValue(line.value)}
+          name="value"
+          onChange={(option) => updateLine(key, { value: option.value })}
+          placeholder="Select a value"
+          autoFocus={autoFocus}
+          openMenuOnFocus={autoFocus}
+        />
+      );
+    } else if (currentField.type === "String" || currentField.type?.toLowerCase() === "objectid") {
+      return (
+        <Input
+          name="value"
+          value={line.value || ""}
+          onChange={(e) => updateLine(key, { value: e.target.value })}
+          placeholder="Enter a value"
+          autoComplete="off"
+          autoFocus={autoFocus}
+        />
+      );
+    } else if (currentField.type === "Number") {
+      return (
+        <Input
+          type="number"
+          step="any"
+          name="value"
+          value={line.value ?? ""}
+          onChange={(e) => updateLine(key, { value: e.target.value })}
+          placeholder="Enter a number"
+          autoFocus={autoFocus}
+        />
+      );
+    } else if (currentField.type === "Date" || currentField.type === "DateOnly") {
+      return (
+        <DateTimeInput
+          value={line.value || null}
+          withTime={currentField.type === "Date"}
+          onChange={(date) => updateLine(key, { value: date })}
+          autoFocus={autoFocus}
+        />
+      );
+    }
+    return null;
+  };
+
+  // "Where" on the first line, the and / or choice on the second (shared by the lines of the group), then a reminder
+  const joinLabel = (key) => {
+    if (key === 0) {
+      return <span className="text-sm text-muted">Where</span>;
+    }
+    if (key === 1) {
+      return (
+        <NativeSelect
+          aria-label="Combine the filters with"
+          value={data.operator}
+          onChange={(e) => onChange({ ...data, operator: e.target.value })}
+          className="[&>select]:h-7 [&>select]:text-sm"
+        >
+          <option value="and">and</option>
+          <option value="or">or</option>
+        </NativeSelect>
+      );
+    }
+    return <span className="pl-[9px] text-sm text-muted">{data.operator}</span>;
+  };
+
+  const removeButton = (key, label) => (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={() => removeLine(key)}
+      className="inline-flex size-6 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-muted hover:bg-fill hover:text-foreground"
+    >
+      <X className="size-3.5" aria-hidden="true" />
+    </button>
+  );
+
+  const queryLine = (line, key) => {
+    if (line.type === "group") {
+      return (
+        <LineLayout key={key} join={joinLabel(key)} remove={removeButton(key, "Remove the group")}>
+          <div className="rounded-lg border border-solid border-border bg-sidebar p-2 sm:p-3">
+            <QueryBuilderLines
+              modelSlug={modelSlug}
+              data={line}
+              onChange={(group) => updateGroup(key, group)}
+              level={level + 1}
+              focusFirst={focus?.key === key && focus.on === "field"}
+            />
+          </div>
+        </LineLayout>
+      );
+    }
+
+    const showValue = !!line.field && doesOperatorNeedValueField(line.operator);
+    const fieldAutoFocus = focus?.key === key && focus.on === "field";
+
+    // Field, operator and value on one row; under 768 px the operator and the value go under the field
+    return (
+      <LineLayout key={key} join={joinLabel(key)} remove={canRemove && removeButton(key, "Remove the filter")}>
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)]">
+          <div className="col-span-2 md:col-span-1">
+            <Select
+              options={selectFields}
+              value={selectFields.find((f) => f.value === line.field) || getValue(line.field)}
+              name="field"
+              onChange={(option) => changeField(key, option.value)}
+              placeholder="Select a field"
+              formatOptionLabel={formatFieldOption}
+              autoFocus={fieldAutoFocus}
+              openMenuOnFocus={fieldAutoFocus}
+            />
+          </div>
+          {!!line.field && (
+            <div className={cn(!showValue && "col-span-2 md:col-span-1")}>
+              <Select
+                options={getOperators(getField(line.field))}
+                value={getOperatorValue(line.operator)}
+                name="operator"
+                onChange={(option) => {
+                  updateLine(key, { operator: option.value, value: "" });
+                  setFocus({ key, on: "value" });
+                }}
+                placeholder="Operator"
+              />
+            </div>
+          )}
+          {showValue && <div key={`${line.field}-${line.operator}`}>{valueField(line, key)}</div>}
+        </div>
+      </LineLayout>
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      {data.list.map(queryLine)}
+      <div className="flex flex-wrap items-center gap-1 sm:pl-[72px]">
+        <Button variant="ghost" size="sm" onClick={add({})}>
+          <Plus aria-hidden="true" />
+          Add filter
+        </Button>
+        {level <= 2 && (
+          <Button variant="ghost" size="sm" onClick={add({ type: "group", operator: "and", list: [{}] })}>
+            <FolderPlus aria-hidden="true" />
+            Add group
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default QueryBuilderLines;

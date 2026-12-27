@@ -1,0 +1,16 @@
+{
+  "name": "backdesk-example-mongoose",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backdesk demo: Express + Mongoose on an in-memory MongoDB (zero setup)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "backdesk": "*",
+    "express": "^4.21.2",
+    "mongodb-memory-server": "^10.4.3",
+    "mongoose": "^8.9.0"
+  }
+}

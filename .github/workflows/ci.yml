@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # The package serves the compiled UI: built once (Vite needs a recent Node), then tested on
+  # every Node version the package supports
+  ui:
+    name: UI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint --workspace packages/ui
+      - run: npm run build:ui
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui
+          path: packages/backdesk/ui
+          retention-days: 1
+
+  package:
+    name: Package (Node ${{ matrix.node }})
+    needs: ui
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui
+          path: packages/backdesk/ui
+      # The tests that need the private key of the licenses (never in this repository) are skipped here:
+      # custom roles, AI agents, single sign-on, IP restriction.
+      - run: npm test

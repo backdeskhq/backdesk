@@ -1,0 +1,333 @@
+# Backdesk
+
+A self-hosted admin panel for your Express app. One line to mount, nothing to host
+elsewhere: the UI, the API, the users and the MCP server for AI agents all live in your
+app, and everything Backdesk stores goes into **your own database** (MongoDB, PostgreSQL,
+MySQL, MariaDB, SQLite).
+
+No account, no project id, no secret to copy, no call to any external service.
+
+## Install
+
+```bash
+npm install backdesk
+```
+
+```js
+const backdesk = require('backdesk');
+app.use('/admin', backdesk({
+  models: [User, Order], // Mongoose or Sequelize models
+  users: [
+    { email: 'you@acme.com', role: 'admin', password: process.env.ADMIN_PASSWORD }
+  ]
+}));
+```
+
+Start your app, open `/admin` and sign in. Who has access is part of your code, so it is
+the same in every environment. Without `users` (or `auth`), the admin panel shows the
+snippet to add and nobody can sign in.
+
+Requirements: Node >= 18, Express 4 or 5, Mongoose >= 5.9 or Sequelize >= 6.
+
+## Options
+
+`models` is required, and one of `users` or `auth` (never both).
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `models` | array | — | ORM models, or `{ model, slug, actions, segments, options }` objects (see below). Mongoose vs Sequelize is detected from the first model. |
+| `name` | string | `'Admin'` | Name of the admin panel, shown in the sidebar, the login page and the browser tab. |
+| `logo` | string | none | Logo shown next to the name: an `https://` URL or a `data:image/…` URL of 100 KB at most. |
+| `license` | string | `process.env.BACKDESK_LICENSE` | License key. It can also be pasted in Settings → License. |
+| `users` | `[{ email, role, password?, emailCode?, firstname?, lastname? }]` | none | Who can sign in (see "Users and roles"). |
+| `roles` | `{ <key>: { name?, sections?, models, dashboards? } }` | none | Custom roles (Pro), given to users by their key. |
+| `auth` | `async (req) => ({ email, role, firstname?, lastname? }) \| null` | none | Your own login instead of `users` (see "Using your own login"). |
+| `loginUrl`, `logoutUrl` | string | none | With `auth`: the sign-in page of your app and where "Log out" goes. A path or an https URL; `{url}` is replaced by the page to come back to. |
+| `mailer` | `async ({ type, to, subject, text, html, code }) => {}` | none | Sends the sign-in codes (`type: 'login_code'`) of the users with `emailCode`. |
+| `secret` | string (16+ chars) | generated, stored in `_backdesk` | Signs the sign-in codes and ties each session to the credentials it was opened with. |
+| `publicUrl` | string | derived from the request | Absolute URL of the mount point (`https://app.example.com/admin`), shown to admins as the MCP URL. |
+| `sso` | `{ google, microsoft, okta, github, oidc }` | none | **Pro.** Single sign-on, each provider with `clientId` / `clientSecret` (plus `tenant`, `domain` or `issuer`). The provider proves the identity, `users` still gives the role. Redirect URL to register: `<publicUrl>/api/auth/sso/<provider>/callback`. |
+| `authorizedIps` | string[] | none | **Pro.** Only these IPs or IPv4 ranges (`'198.51.100.0/24'`, matched against `req.ip`) reach the API and the MCP endpoint. Without a license every request is refused, rather than letting everyone in. |
+| `store` | object | auto | Custom storage adapter (`backdesk.memoryStore()` for tests). |
+| `silent` | boolean | `false` | No console output at boot. |
+| `modelSettings` | `{ <model slug>: settings }` | none | Names, columns, field formats and overview page of the models (see "Display: model settings and dashboards"). |
+| `dashboards` | `[{ name, slug?, blocks }]` | none | The dashboards. They only exist in your code. |
+
+The mount path is not an option: mount the router wherever you want (`/admin`,
+`/internal/back-office`…).
+
+### Models
+
+```js
+backdesk({
+  models: [
+    User, // a raw model: its slug is the slugified model name ("user")
+    {
+      model: Order,
+      slug: 'orders',
+      options: { canCreate: true, canUpdate: true, canDelete: false },
+      // A segment is a saved query, shown above the list (Mongoose: a filter, Sequelize: a where clause)
+      segments: [{ label: 'Waiting for payment', code: 'pending', query: { status: 'pending' } }],
+      // An action is a business operation run from the list or from an item
+      actions: [{
+        label: 'Mark as shipped',
+        code: 'mark_as_shipped',
+        target: ['item', 'bulk'],
+        filter: order => order.status === 'paid',   // optional: when to offer it
+        approval: 'required',                       // for AI agents: 'required' (default) or 'none'
+        handler: async (attrs, success, error) => {
+          // attrs = { ids, data, whereClause, user?, agent? }
+          await Order.updateMany({ _id: { $in: attrs.ids } }, { status: 'shipped' });
+          success({ message: 'Shipped', reload: true });
+        }
+      }]
+    }
+  ]
+});
+```
+
+### Display: model settings and dashboards
+
+Without any configuration, Backdesk guesses the essentials from your models: the field that
+names an item (`name`, `title`, `email`, `firstname` + `lastname`, `number`… so that relations
+and the activity feed show "Acme Inc." instead of an id), and the columns of the lists (every
+first-level field, except the ones that look like secrets and the JSON blocks).
+
+`modelSettings` and `dashboards` declare the rest. There is no editor in the UI: how the panel
+looks only comes from your code, like `users` and `roles`, so it is the same in development,
+staging and production, and nothing of it is stored. Write it yourself, or ask your AI coding
+assistant to do it (the options are described for it in `llms.txt` on the website):
+
+```js
+backdesk({
+  models: [Customer, Order],
+  // By model slug. Every key is optional: what you leave out is guessed from the model.
+  modelSettings: {
+    orders: {
+      singular_name: 'Order',
+      plural_name: 'Orders',
+      reference_fields: ['reference'],                 // the name of an item, wherever it is referenced
+      list_view_fields: ['reference', 'customer', 'total', 'status', { type: 'action', name: 'mark_as_shipped' }],
+      item_view_fields: ['reference', 'customer', 'total', 'status', 'created_at'],
+      fields: [
+        // display_type: 'image' | 'currency' | 'bytes'
+        { name: 'total', display_name: 'Total', display_type: 'currency', currency_code: 'EUR', amounts_in_cents: true }
+      ],
+      // An action as a button in the list
+      actions: [{ code: 'mark_as_shipped', is_inline: true, inline_conf: { variant: 'primary', label: 'Ship' } }],
+      // The "Overview" tab of an order: groups of its fields, and charts or lists like in a dashboard
+      overview: [
+        { type: 'fields', title: 'Order', fields: ['reference', 'status', 'total'] },
+        // `record` is the order that is displayed
+        { type: 'number', title: 'Other orders of this customer', query: async ({ record }) => {
+          const order = await Order.findByPk(record.id);
+          return Order.count({ where: { customer_id: order.customer_id } }) - 1;
+        } }
+      ]
+    }
+  },
+  dashboards: [{
+    name: 'Sales',
+    // A chart is a `query` function: any query of yours. Only the shape of what it returns is checked.
+    // The position is optional: blocks flow in rows of 12 columns.
+    blocks: [
+      { type: 'number', title: 'Revenue', currency: 'EUR', cents: true, query: () => Order.sum('total') },
+      { type: 'number', title: 'Orders', query: () => Order.count() },
+      { type: 'bar', title: 'Orders per month', w: 8, query: () => ordersPerMonth() },     // [{ key: '2026-01', value: 12 }, …]
+      { type: 'pie', title: 'By status', w: 4, query: () => Order.count({ group: ['status'] })
+        .then(rows => rows.map(row => ({ key: row.status, value: row.count }))) },
+      { type: 'list', title: 'Waiting for payment', model: 'orders', filters: { operator: 'and', list: [{ field: 'status', operator: 'is', value: 'pending' }] } }
+    ]
+  }]
+});
+```
+
+**Layout.** A dashboard, like an overview page, is a grid of 12 columns. Give a block a width (`w`) and a height
+(`h`), or nothing at all: each type has a default size, and the blocks are placed left to right, starting a new row
+when one does not fit. Add `x` and `y` to place a block by hand; the blocks without a position then go below.
+
+**Blocks.** Every block takes a `title`, and optionally a `description`, a size and a position. Amounts are shown
+as money with `currency: 'USD'` (add `cents: true` when the numbers are in cents). A chart with
+`refresh: 30` is live: its query runs again every 30 seconds while the page is visible (5 seconds
+at least). `cache: 60` runs a query once a minute for everybody (not for a query that depends on the
+`user`). In an overview, a `list` can be about the record: the filter value `'{record.id}'` is its id.
+
+| `type` | What `query` returns | Options |
+| --- | --- | --- |
+| `number` | a number | |
+| `objective` | a number | `target` |
+| `pie` | `[{ key, value }]`, or an object `{ key: value }` | |
+| `ranking` | `[{ key, value, model?, id? }]` (`model` + `id` link the row to a record) | |
+| `line`, `bar` | `[{ key, value }]`, or several numbers per row (one series each) | `timeframes: true` shows the day / week / month / year selector, `timeframe` is the default one |
+| `map` | `[{ lat, lng, value? }]`, on a world map | |
+| `list` | no query: the records of `model`, with optional `filters` | `model`, `filters` |
+| `fields` | no query: fields of the record, in an overview only | `fields` |
+
+`query` receives `{ user, timeframe, record }`: who is looking (`{ _id, email, firstname, lastname, role }`), the
+period chosen in the selector, and in an overview the record that is displayed (`{ model, id }`). The query is
+free: use your ORM, raw SQL, an aggregation pipeline or another API.
+
+Seeing a dashboard is what allows someone to run its charts (for an overview: having access to the model).
+Backdesk cannot know what a query reads, so do not put a sensitive number in a dashboard everybody sees: a custom
+role can hide a dashboard (see "Users and roles"). A query that throws is logged on your server and the chart shows
+a generic message; a result of the wrong shape says what was expected.
+
+A complete example: [`examples/sqlite/display.js`](../../examples/sqlite/display.js).
+
+Your code is the only source:
+
+- to change a column, a label, a chart or a dashboard, edit the options and deploy. A dashboard keeps the same
+  id and slug in every environment, so links and role rules keep working;
+- a mistake (unknown model, field or block type, missing `query`…) is reported with a warning in the console and skipped:
+  it never prevents your app from starting.
+
+## What is stored, and where
+
+One collection (MongoDB) or table (SQL) named `_backdesk`, created at the first boot in the
+database of the models you passed. It holds the sessions, user profiles (name, picture), the
+activity feed, agent keys and logs, the generated secret and, if you pasted it in the UI, the
+license key. Users, roles, model settings and dashboards are not stored: they are your code.
+Your own tables are never altered.
+
+Backdesk reaches your ORM through your models: it never loads its own copy of Mongoose or
+Sequelize.
+
+## Users and roles
+
+Users and roles are configuration, not data: nothing to recreate in dev, staging and
+production. Either list them (`users`) or plug your own login (`auth`).
+
+```js
+backdesk({
+  models,
+  roles: {
+    support: {
+      name: 'Support',
+      sections: ['data', 'collaboration'],
+      models: { orders: 'read', users: { update: ['email', 'phone'], actions: ['refund'] } }
+    }
+  },
+  users: [
+    { email: 'ada@acme.com', role: 'admin', password: process.env.ADA_PASSWORD },
+    { email: 'max@acme.com', role: 'member', emailCode: true },
+    { email: 'sam@acme.com', role: 'support', password: 'scrypt$32768$8$1$…', emailCode: true }
+  ],
+  mailer: async ({ to, subject, text, html }) => { /* send it */ }
+});
+```
+
+- **`password`**: plain text, meant to come from an environment variable, or a scrypt hash
+  that can be committed (`npx backdesk hash`, or `await backdesk.hashPassword(password)`).
+- **`emailCode`**: per user, `false` by default. The user signs in with a 6-digit code sent
+  by the `mailer` (10 minutes, single use, 5 attempts). Alone, or on top of a password.
+- A user with neither (a missing environment variable, no `mailer`) cannot sign in: a
+  warning is printed at boot, the app keeps running.
+- **Roles**: `admin` (everything, settings included), `member` (all the data, dashboards
+  and conversations, no settings), or the key of a custom role.
+- **Custom roles** (Pro), in `roles`: `sections` (`data`, `dashboard`, `collaboration`),
+  `models` per slug (`'read'`, `'write'`, `false`, or
+  `{ create, update, delete, actions, segments }` where `update`, `actions` and
+  `segments` take `true` or a list; `'*'` is the level of the models that are not listed,
+  which are closed otherwise), and `dashboards` per slug (`true` or `false`, `'*'` for the
+  others; every dashboard is visible by default).
+- The Users and Roles pages of the settings are read-only: to change something, edit the
+  options and deploy. A user removed from the list, or whose password changed, is signed
+  out at their next request.
+- Permissions are computed on the server on every request.
+
+Security: the session is a random token in an `httpOnly`, `SameSite=Lax` cookie scoped to
+the mount path (only its SHA-256 is stored, 30 days sliding); every write needs the
+`X-Requested-With` header; 5 failed logins per email and IP lock the pair for 15 minutes;
+only an HMAC of a sign-in code is stored.
+
+### Using your own login
+
+```js
+backdesk({
+  models,
+  auth: async req => {
+    const user = await getMyAppUser(req);       // your session, your SSO...
+    if (!user || !user.isStaff) {
+      return null;                              // 401
+    }
+    return { email: user.email, role: user.isAdmin ? 'admin' : 'member', firstname: user.firstname, lastname: user.lastname };
+  }
+});
+```
+
+The function is called on every request and must return who the visitor is **and their
+role** (`'admin'`, `'member'` or the key of a custom role). Without a valid `email` or a
+known `role`, access is refused: nobody gets a default role. Backdesk shows no login page
+in this mode.
+
+## Audit trail
+
+Every create, update, delete and action done through Backdesk is recorded by the server
+(who, what, which records) and shown in the activity feed, next to the conversations your
+team has about a record.
+
+## AI agents (MCP) — Pro
+
+Backdesk exposes an MCP server at `<mount>/mcp` (streamable HTTP). Create an agent key in
+Settings → Agents, choose the models it can read and whether it may propose actions, then
+add it to your MCP client:
+
+```json
+{
+  "mcpServers": {
+    "my-admin": {
+      "url": "https://app.example.com/admin/mcp",
+      "headers": { "Authorization": "Bearer bd_agent_…" }
+    }
+  }
+}
+```
+
+- Tools: `list_models`, `describe_model`, `query_records`, `get_record`, `aggregate` (count, sum, average, min, max in one database query, with filters and a group by), `list_charts`,
+  `run_chart`, `run_action`, `get_action_request`.
+- `list_charts` and `run_chart` give an agent the charts of your dashboards (the queries you
+  wrote), for totals and trends. They need a key with access to every model. `query` then
+  receives `user: null` and `agent: { key_id, name }`.
+- A key created with **Free queries** (off by default, only with all the models) adds `sql_query`
+  (Sequelize: one read-only `SELECT`, run as a subquery and, on PostgreSQL / MySQL / MariaDB, in a
+  read-only transaction) or `mongo_aggregate` (Mongoose: a pipeline without `$out`, `$merge`,
+  `$function`, `$where`). 500 rows at most, every query logged. Such a key reads every table and
+  column your database user can read, not only your models.
+- Records are **read-only** for agents. An agent can only *propose* your business actions:
+  each proposal waits for a human approval in Backdesk, unless the action is declared with
+  `approval: 'none'`.
+- A key is an opaque token shown once; only its hash is stored. Revoking it is immediate.
+  Every call is logged.
+
+## License
+
+Backdesk is free to use, for any number of users. A Pro license adds:
+
+| | Free | Pro (one-time purchase) |
+| --- | --- | --- |
+| Data, filters, segments, actions, CSV export | yes | yes |
+| Dashboards and charts, activity feed | yes | yes |
+| Unlimited users | yes | yes |
+| Custom roles (per-model permissions) | no | yes |
+| AI agents: MCP server, agent keys, approvals, logs | no | yes |
+| IP allow-list (`authorizedIps`) | no | yes |
+| Single sign-on (`sso`: Google, Microsoft, Okta, GitHub, OpenID Connect) | no | yes |
+
+A Pro license is a key you buy once. Paste it in Settings → License, or pass it at boot:
+
+```js
+backdesk({ models, license: process.env.BACKDESK_LICENSE });
+```
+
+The key is verified **offline** (Ed25519 signature): Backdesk never calls home. A key never
+expires and works with every version of the package.
+
+The source is available but this is not open source software: see [LICENSE.md](./LICENSE.md).
+
+## Development
+
+```bash
+npm test --workspace packages/backdesk     # jest + supertest (in-memory MongoDB and SQLite)
+npm run build:ui                           # builds packages/ui into packages/backdesk/ui
+node examples/mongoose/server.js           # demo on an in-memory MongoDB, http://localhost:3051/admin
+```

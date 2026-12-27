@@ -1,0 +1,189 @@
+/* Styles of the app: design tokens, Tailwind layers, app shell and a few rules for third party libraries */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tokens as RGB channels, so the Tailwind opacity modifiers work (bg-primary/10) */
+:root {
+  --am-background: 255 255 255;
+  --am-foreground: 27 27 31;
+  --am-sidebar: 249 249 251;
+  --am-fill: 241 241 244;
+  --am-hover: 247 247 249;
+  --am-active: 236 236 240;
+  --am-border: 233 233 238;
+  --am-border-strong: 226 226 232;
+  --am-muted: 110 110 122;
+  --am-subtle: 94 94 107;
+  --am-secondary: 63 63 72;
+  --am-disabled: 180 180 190;
+
+  --am-primary: 61 99 221;
+  --am-primary-hover: 47 82 196;
+  --am-primary-soft: 238 242 253;
+  --am-primary-chart: 157 177 238;
+  --am-primary-avatar: 217 226 251;
+  --am-primary-foreground: 255 255 255;
+
+  --am-success: 46 157 91;
+  --am-warning: 224 138 46;
+  --am-danger: 217 63 63;
+  --am-danger-text: 194 52 52;
+  --am-danger-border: 243 201 201;
+
+  --am-overlay: 16 16 24;
+
+  /* Dark surfaces on a light page (tooltips, floating bars) */
+  --am-inverse: 27 27 31;
+  --am-inverse-foreground: 255 255 255;
+
+  --am-shadow-popover: 0 8px 24px rgb(16 16 24 / 0.12);
+  --am-shadow-dialog: 0 24px 64px rgb(16 16 24 / 0.22);
+  --am-shadow-bar: 0 8px 24px rgb(16 16 24 / 0.18);
+  --am-shadow-segment: 0 1px 2px rgb(16 16 24 / 0.08), 0 0 0 1px rgb(16 16 24 / 0.06);
+
+  color-scheme: light;
+}
+
+/* Dark theme (src/ui/theme.js): dark greys, not pure black, so the surfaces stay distinct */
+:root.dark {
+  --am-background: 22 22 25;
+  --am-foreground: 236 236 240;
+  --am-sidebar: 16 16 18;
+  --am-fill: 38 38 43;
+  --am-hover: 30 30 34;
+  --am-active: 46 46 52;
+  --am-border: 40 40 46;
+  --am-border-strong: 52 52 59;
+  --am-muted: 140 140 152;
+  --am-subtle: 160 160 172;
+  --am-secondary: 200 200 210;
+  --am-disabled: 86 86 96;
+
+  --am-primary: 94 124 236;
+  --am-primary-hover: 120 146 242;
+  --am-primary-soft: 33 41 72;
+  --am-primary-chart: 70 94 178;
+  --am-primary-avatar: 46 58 104;
+  --am-primary-foreground: 255 255 255;
+
+  --am-success: 76 190 122;
+  --am-warning: 236 160 72;
+  --am-danger: 222 78 78;
+  --am-danger-text: 244 122 122;
+  --am-danger-border: 102 44 48;
+
+  --am-overlay: 0 0 0;
+
+  --am-inverse: 50 50 57;
+  --am-inverse-foreground: 240 240 244;
+
+  --am-shadow-popover: 0 8px 24px rgb(0 0 0 / 0.45);
+  --am-shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.6);
+  --am-shadow-bar: 0 8px 24px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --am-shadow-segment: 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.06);
+
+  color-scheme: dark;
+}
+
+@layer base {
+  /* Typography of the app, inherited by the portals (menus, dialogs, tooltips) rendered in the body */
+  body {
+    overflow: hidden; /* every page scrolls in its own container */
+    background-color: rgb(var(--am-background));
+    font-family: "Inter Variable", Inter, system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 20px;
+    color: rgb(var(--am-foreground));
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+}
+
+/*
+ * App shell (src/shell/AppShell.jsx): sidebar + page. Under 1024px the sidebar (.main-sidebar) becomes a drawer,
+ * opened by the burger button
+ */
+.app-container {
+  display: flex;
+  height: 100vh;
+}
+
+.mobile-menu-toggle,
+.mobile-menu-backdrop {
+  display: none;
+}
+
+@media (max-width: 1023.98px) {
+  .mobile-menu-toggle {
+    display: block;
+    position: fixed;
+    top: 8px;
+    left: 10px;
+    z-index: 1001;
+    width: 36px;
+    height: 36px;
+    padding: 10px 9px;
+    border: 1px solid rgb(var(--am-border));
+    border-radius: 6px;
+    background: rgb(var(--am-background));
+    cursor: pointer;
+  }
+
+  .mobile-menu-toggle span {
+    display: block;
+    height: 2px;
+    border-radius: 1px;
+    background: rgb(var(--am-secondary));
+    transition: transform 200ms ease, opacity 200ms ease;
+  }
+
+  .mobile-menu-toggle span + span {
+    margin-top: 5px;
+  }
+
+  .app-container .main-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1000;
+    transform: translateX(-100%);
+    transition: transform 280ms ease-in-out;
+  }
+
+  .mobile-menu-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 998;
+    background: rgb(var(--am-overlay) / 0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 250ms ease-in-out;
+  }
+
+  .app-container.mobile-menu-open .main-sidebar {
+    transform: none;
+    box-shadow: 4px 0 18px rgb(var(--am-overlay) / 0.12);
+  }
+
+  .app-container.mobile-menu-open .mobile-menu-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .app-container.mobile-menu-open .mobile-menu-toggle span:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+  }
+
+  .app-container.mobile-menu-open .mobile-menu-toggle span:nth-child(2) {
+    opacity: 0;
+  }
+
+  .app-container.mobile-menu-open .mobile-menu-toggle span:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+  }
+}
+
