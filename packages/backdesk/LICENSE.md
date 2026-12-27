@@ -1,9 +1,5 @@
 # Backdesk License
 
-> **DRAFT — NOT LEGAL ADVICE.** This text is a working draft written to state the intended
-> terms. It must be reviewed (ideally by a lawyer) and approved by the owner before the
-> first public release. Until then, no rights are granted beyond evaluation.
-
 Copyright (c) 2026 Marc Delalonde. All rights reserved.
 
 Backdesk ("the Software") is source-available, proprietary software. It is **not** open

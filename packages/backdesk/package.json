@@ -4,6 +4,13 @@
   "description": "Self-hosted admin panel for your Express app: one line to mount, everything stored in your own MongoDB, PostgreSQL or MySQL database. With an MCP server for AI agents.",
   "author": "Marc Delalonde",
   "license": "SEE LICENSE IN LICENSE.md",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/backdeskhq/backdesk.git",
+    "directory": "packages/backdesk"
+  },
+  "homepage": "https://github.com/backdeskhq/backdesk#readme",
+  "bugs": "https://github.com/backdeskhq/backdesk/issues",
   "main": "index.js",
   "bin": {
     "backdesk": "bin/backdesk.js"
@@ -31,7 +38,8 @@
     "ai-agents"
   ],
   "scripts": {
-    "test": "jest --runInBand --testTimeout=20000"
+    "test": "jest --runInBand --testTimeout=20000",
+    "prepublishOnly": "npm --prefix ../.. run build:ui && npm test"
   },
   "engines": {
     "node": ">=18"
