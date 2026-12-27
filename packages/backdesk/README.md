@@ -1,11 +1,17 @@
 # Backdesk
 
+[![npm](https://img.shields.io/npm/v/backdesk)](https://www.npmjs.com/package/backdesk)
+[![CI](https://github.com/backdeskhq/backdesk/actions/workflows/ci.yml/badge.svg)](https://github.com/backdeskhq/backdesk/actions/workflows/ci.yml)
+[![Node](https://img.shields.io/node/v/backdesk)](https://www.npmjs.com/package/backdesk)
+
 A self-hosted admin panel for your Express app. One line to mount, nothing to host
 elsewhere: the UI, the API, the users and the MCP server for AI agents all live in your
 app, and everything Backdesk stores goes into **your own database** (MongoDB, PostgreSQL,
 MySQL, MariaDB, SQLite).
 
 No account, no project id, no secret to copy, no call to any external service.
+
+![A dashboard of the demo: revenue, paying customers, invoices paid per month](https://raw.githubusercontent.com/backdeskhq/backdesk/main/docs/screenshots/dashboard.png)
 
 ## Install
 

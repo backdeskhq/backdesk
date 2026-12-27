@@ -9,7 +9,7 @@
     "url": "git+https://github.com/backdeskhq/backdesk.git",
     "directory": "packages/backdesk"
   },
-  "homepage": "https://github.com/backdeskhq/backdesk#readme",
+  "homepage": "https://backdesk.dev",
   "bugs": "https://github.com/backdeskhq/backdesk/issues",
   "main": "index.js",
   "bin": {

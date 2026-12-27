@@ -1,6 +1,18 @@
 # Backdesk
 
+[![npm](https://img.shields.io/npm/v/backdesk)](https://www.npmjs.com/package/backdesk)
+[![CI](https://github.com/backdeskhq/backdesk/actions/workflows/ci.yml/badge.svg)](https://github.com/backdeskhq/backdesk/actions/workflows/ci.yml)
+[![Node](https://img.shields.io/node/v/backdesk)](https://www.npmjs.com/package/backdesk)
+
 A self-hosted admin panel for Express, configured in code, with an MCP server for AI agents.
+
+[Website](https://backdesk.dev) · [Documentation](https://backdesk.dev/docs) · [npm](https://www.npmjs.com/package/backdesk)
+
+![A dashboard of the demo: revenue, paying customers, invoices paid per month](docs/screenshots/dashboard.png)
+
+```sh
+npm install backdesk
+```
 
 ```js
 const backdesk = require('backdesk');
@@ -10,6 +22,8 @@ app.use('/admin', backdesk({
   users: [{ email: 'you@acme.com', role: 'admin', password: process.env.ADMIN_PASSWORD }]
 }));
 ```
+
+![The invoices of the demo, with their segments, search and filters](docs/screenshots/data.png)
 
 This repository holds the package, its UI and the demos.
 
@@ -42,4 +56,6 @@ The tests of the Pro features (custom roles, AI agents, single sign-on, IP restr
 
 ## License
 
-Backdesk is source-available, not open source. See [packages/backdesk/LICENSE.md](packages/backdesk/LICENSE.md).
+Backdesk is source-available, not open source. See [LICENSE.md](LICENSE.md).
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md). To report a bug or propose a change, see [CONTRIBUTING.md](CONTRIBUTING.md).

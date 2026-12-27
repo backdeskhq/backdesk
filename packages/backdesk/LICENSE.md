@@ -54,4 +54,5 @@ using the Software and delete your copies of it.
 The Software includes or depends on third-party packages that remain under their own
 licenses.
 
-Questions and commercial licensing: see the contact details on the Backdesk website.
+Questions and commercial licensing: see the contact details on the Backdesk website,
+https://backdesk.dev.
