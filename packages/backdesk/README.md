@@ -4,12 +4,22 @@
 [![CI](https://github.com/backdeskhq/backdesk/actions/workflows/ci.yml/badge.svg)](https://github.com/backdeskhq/backdesk/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/node/v/backdesk)](https://www.npmjs.com/package/backdesk)
 
-A self-hosted admin panel for your Express app. One line to mount, nothing to host
-elsewhere: the UI, the API, the users and the MCP server for AI agents all live in your
-app, and everything Backdesk stores goes into **your own database** (MongoDB, PostgreSQL,
-MySQL, MariaDB, SQLite).
+Backdesk is an admin panel for Express apps, installed as an npm package and configured in
+code. It does two things:
 
-No account, no project id, no secret to copy, no call to any external service.
+- **An admin panel for your team.** One `app.use()` line serves lists, record pages, forms,
+  dashboards, sign-in, roles and an audit trail, built from your Mongoose or Sequelize models.
+- **An MCP server for your AI agents.** Agents read the same data with keys limited to the
+  models you pick and write their own read-only queries. They can only change something by
+  proposing one of your actions, which a person approves. Every call is logged.
+
+It is self-hosted: the UI, the API, the users and the MCP server all live in your app, and
+everything Backdesk stores goes into **your own database** (MongoDB, PostgreSQL, MySQL,
+MariaDB, SQLite). No account, no project id, no secret to copy, no call to any external
+service. Free for any number of users; custom roles, AI agents, single sign-on and the IP
+allow-list are in Pro, a one-time purchase.
+
+[Website](https://backdesk.dev) · [Documentation](https://backdesk.dev/docs/) · [Pricing](https://backdesk.dev/pricing/) · [llms.txt](https://backdesk.dev/llms.txt)
 
 ![A dashboard of the demo: revenue, paying customers, invoices paid per month](https://raw.githubusercontent.com/backdeskhq/backdesk/main/docs/screenshots/dashboard.png)
 
@@ -34,6 +44,8 @@ the same in every environment. Without `users` (or `auth`), the admin panel show
 snippet to add and nobody can sign in.
 
 Requirements: Node >= 18, Express 4 or 5, Mongoose >= 5.9 or Sequelize >= 6.
+
+The full documentation is on [backdesk.dev/docs](https://backdesk.dev/docs/). This page is the reference of the options.
 
 ## Options
 
@@ -102,7 +114,7 @@ first-level field, except the ones that look like secrets and the JSON blocks).
 `modelSettings` and `dashboards` declare the rest. There is no editor in the UI: how the panel
 looks only comes from your code, like `users` and `roles`, so it is the same in development,
 staging and production, and nothing of it is stored. Write it yourself, or ask your AI coding
-assistant to do it (the options are described for it in `llms.txt` on the website):
+assistant to do it (the options are described for it in [llms.txt](https://backdesk.dev/llms.txt)):
 
 ```js
 backdesk({
@@ -304,6 +316,25 @@ add it to your MCP client:
   `approval: 'none'`.
 - A key is an opaque token shown once; only its hash is stored. Revoking it is immediate.
   Every call is logged.
+
+## Is it for you?
+
+Backdesk fits a Node.js app built on Express, with Mongoose (MongoDB) or Sequelize
+(PostgreSQL, MySQL, MariaDB, SQLite) models, whose team wants a standard admin panel and
+agent access without building them.
+
+It does not fit an app that is not built on Express, an ORM other than Mongoose or
+Sequelize, or a team that wants to design its own screens: you choose what the UI shows
+(columns, fields, actions, dashboards), not how it is built.
+
+Step by step: [Express and Mongoose](https://backdesk.dev/use-cases/express-mongoose-admin-panel/),
+[Express and Sequelize](https://backdesk.dev/use-cases/express-sequelize-admin-panel/),
+[an MCP server for your database](https://backdesk.dev/use-cases/mcp-server-for-your-database/).
+
+Compared to other tools: [AdminJS](https://backdesk.dev/compare/adminjs/),
+[Forest Admin](https://backdesk.dev/compare/forest-admin/),
+[Retool](https://backdesk.dev/compare/retool/),
+[Adminmate](https://backdesk.dev/compare/adminmate/).
 
 ## License
 

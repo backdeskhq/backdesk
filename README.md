@@ -4,9 +4,22 @@
 [![CI](https://github.com/backdeskhq/backdesk/actions/workflows/ci.yml/badge.svg)](https://github.com/backdeskhq/backdesk/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/node/v/backdesk)](https://www.npmjs.com/package/backdesk)
 
-A self-hosted admin panel for Express, configured in code, with an MCP server for AI agents.
+Backdesk is an admin panel for Express apps, installed as an npm package and configured in
+code. It does two things:
 
-[Website](https://backdesk.dev) · [Documentation](https://backdesk.dev/docs) · [npm](https://www.npmjs.com/package/backdesk)
+- **An admin panel for your team.** One `app.use()` line serves lists, record pages, forms,
+  dashboards, sign-in, roles and an audit trail, built from your Mongoose or Sequelize models.
+- **An MCP server for your AI agents.** Agents read the same data with keys limited to the
+  models you pick and write their own read-only queries. They can only change something by
+  proposing one of your actions, which a person approves. Every call is logged.
+
+It is self-hosted: the UI, the API, the users and the MCP server all live in your app, and
+everything Backdesk stores goes into **your own database** (MongoDB, PostgreSQL, MySQL,
+MariaDB, SQLite). No account, no project id, no secret to copy, no call to any external
+service. Free for any number of users; custom roles, AI agents, single sign-on and the IP
+allow-list are in Pro, a one-time purchase.
+
+[Website](https://backdesk.dev) · [Documentation](https://backdesk.dev/docs/) · [Pricing](https://backdesk.dev/pricing/) · [npm](https://www.npmjs.com/package/backdesk) · [llms.txt](https://backdesk.dev/llms.txt)
 
 ![A dashboard of the demo: revenue, paying customers, invoices paid per month](docs/screenshots/dashboard.png)
 
@@ -24,6 +37,27 @@ app.use('/admin', backdesk({
 ```
 
 ![The invoices of the demo, with their segments, search and filters](docs/screenshots/data.png)
+
+## Is it for you?
+
+Backdesk fits a Node.js app built on Express, with Mongoose (MongoDB) or Sequelize
+(PostgreSQL, MySQL, MariaDB, SQLite) models, whose team wants a standard admin panel and
+agent access without building them.
+
+It does not fit an app that is not built on Express, an ORM other than Mongoose or
+Sequelize, or a team that wants to design its own screens: you choose what the UI shows
+(columns, fields, actions, dashboards), not how it is built.
+
+Step by step: [Express and Mongoose](https://backdesk.dev/use-cases/express-mongoose-admin-panel/),
+[Express and Sequelize](https://backdesk.dev/use-cases/express-sequelize-admin-panel/),
+[an MCP server for your database](https://backdesk.dev/use-cases/mcp-server-for-your-database/).
+
+Compared to other tools: [AdminJS](https://backdesk.dev/compare/adminjs/),
+[Forest Admin](https://backdesk.dev/compare/forest-admin/),
+[Retool](https://backdesk.dev/compare/retool/),
+[Adminmate](https://backdesk.dev/compare/adminmate/).
+
+## This repository
 
 This repository holds the package, its UI and the demos.
 

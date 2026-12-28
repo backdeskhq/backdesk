@@ -34,8 +34,14 @@
     "mongodb",
     "postgresql",
     "mysql",
+    "sqlite",
     "mcp",
-    "ai-agents"
+    "mcp-server",
+    "model-context-protocol",
+    "ai-agents",
+    "internal-tools",
+    "dashboard",
+    "crud"
   ],
   "scripts": {
     "test": "jest --runInBand --testTimeout=20000",
