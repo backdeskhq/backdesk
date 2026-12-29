@@ -8,7 +8,8 @@ Backdesk is an admin panel for Express apps, installed as an npm package and con
 code. It does two things:
 
 - **An admin panel for your team.** One `app.use()` line serves lists, record pages, forms,
-  dashboards, sign-in, roles and an audit trail, built from your Mongoose or Sequelize models.
+  dashboards, sign-in, roles and an audit trail, built from your Mongoose or Sequelize models,
+  in ten languages.
 - **An MCP server for your AI agents.** Agents read the same data with keys limited to the
   models you pick and write their own read-only queries. They can only change something by
   proposing one of your actions, which a person approves. Every call is logged.
@@ -183,6 +184,15 @@ neither the API nor an agent can read, filter on or write it. Without any settin
 of its queries (Mongoose `select: false`, a Sequelize default scope) are `hidden`. They are listed in the console when
 the app starts; to change one, declare it: `fields: [{ name: 'api_token', access: 'reveal' }]`. To change a masked
 value (a password), write an action of the model (see [Models](#models)) rather than a form field.
+
+**Filters.** A `list` block, the filter builder of the lists and the tools of the agents share one format:
+`{ operator: 'and' | 'or', list: [{ field, operator, value } | a nested group] }`. Operators: `is`, `is_not`,
+`is_one_of` (a list), `is_between` (`[from, to]`, both included), `is_greater_than`, `is_less_than`, `is_before`,
+`is_after`, `starts_with`, `ends_with`, `contains`, `not_contains`, `is_true`, `is_false`, `is_present`, `is_blank`,
+and the periods `is_today`, `was_yesterday`, `is_in_last_7_days`, `is_in_last_30_days`, `is_in_current_week` /
+`_month` / `_year`, `was_in_previous_week` / `_month` / `_year`. On a date and time field, a day such as
+`'2026-12-05'` means the whole day. Days and periods are the ones of your server, and a week runs from Monday to
+Sunday.
 
 **Layout.** A dashboard, like an overview page, is a grid of 12 columns. Give a block a width (`w`) and a height
 (`h`), or nothing at all: each type has a default size, and the blocks are placed left to right, starting a new row

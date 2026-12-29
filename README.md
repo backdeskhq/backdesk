@@ -8,7 +8,8 @@ Backdesk is an admin panel for Express apps, installed as an npm package and con
 code. It does two things:
 
 - **An admin panel for your team.** One `app.use()` line serves lists, record pages, forms,
-  dashboards, sign-in, roles and an audit trail, built from your Mongoose or Sequelize models.
+  dashboards, sign-in, roles and an audit trail, built from your Mongoose or Sequelize models,
+  in ten languages.
 - **An MCP server for your AI agents.** Agents read the same data with keys limited to the
   models you pick and write their own read-only queries. They can only change something by
   proposing one of your actions, which a person approves. Every call is logged.
