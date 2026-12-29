@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "./dialog";
 import { Kbd, VisuallyHidden } from "./misc";
 import { cn } from "./lib/cn";
+import { t } from "../i18n";
 
 export const Command = React.forwardRef(({ className, ...props }, ref) => (
   <CommandPrimitive ref={ref} className={cn("flex flex-col overflow-hidden", className)} {...props} />
@@ -11,11 +12,11 @@ export const Command = React.forwardRef(({ className, ...props }, ref) => (
 Command.displayName = "Command";
 
 // The ⌘K palette: a dialog at the top of the screen holding a Command
-export const CommandDialog = ({ open, onOpenChange, children, label = "Command palette", ...props }) => (
+export const CommandDialog = ({ open, onOpenChange, children, label, ...props }) => (
   <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent position="top" showClose={false} className="max-w-[640px] overflow-hidden">
       <VisuallyHidden>
-        <DialogTitle>{label}</DialogTitle>
+        <DialogTitle>{label || t("Command palette")}</DialogTitle>
       </VisuallyHidden>
       <Command loop {...props}>
         {children}
@@ -74,7 +75,7 @@ export const CommandItem = React.forwardRef(({ className, ...props }, ref) => (
 CommandItem.displayName = "CommandItem";
 
 export const CommandShortcut = ({ className, ...props }) => (
-  <span className={cn("ml-auto text-xs text-muted", className)} {...props} />
+  <span className={cn("ms-auto text-xs text-muted", className)} {...props} />
 );
 
 export const CommandFooter = ({ className, ...props }) => (

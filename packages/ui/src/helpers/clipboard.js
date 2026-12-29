@@ -1,10 +1,11 @@
 import { toast } from "@/ui";
+import { t } from "@/i18n";
 
 // Copies a text to the clipboard and says so
-export const copyText = (text, message = "Copied to the clipboard") => {
-  const done = () => toast.success(message);
+export const copyText = (text, message) => {
+  const done = () => toast.success(message === undefined ? t("Copied to the clipboard") : message);
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(done, () => toast.error("The text could not be copied"));
+    navigator.clipboard.writeText(text).then(done, () => toast.error(t("The text could not be copied")));
     return;
   }
   // Pages served over http (not localhost) have no clipboard API
@@ -18,7 +19,7 @@ export const copyText = (text, message = "Copied to the clipboard") => {
     document.execCommand("copy");
     done();
   } catch (e) {
-    toast.error("The text could not be copied");
+    toast.error(t("The text could not be copied"));
   }
   document.body.removeChild(textarea);
 };

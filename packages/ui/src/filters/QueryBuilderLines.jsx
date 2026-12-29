@@ -20,42 +20,46 @@ import modelsUtils from "../helpers/models";
 import utils from "../helpers/utils";
 import DateTimeInput from "../forms/DateTimeInput";
 import RefSelect from "../forms/RefSelect";
+import { t, msg } from "@/i18n";
 
 // Lines of a filter: "Where <field> <operator> <value>", joined by and / or, with nested groups (2 levels)
 // data: { operator: "and" | "or", list: [{ field, operator, value } | { type: "group", operator, list }] }
 
+// The labels are translated when the operators are shown (see operatorOption)
 const operatorList = _.keyBy(
   [
-    { value: "is", label: "is", needValueField: true },
-    { value: "is_not", label: "is not", needValueField: true },
+    { value: "is", label: msg("is"), needValueField: true },
+    { value: "is_not", label: msg("is not"), needValueField: true },
 
-    { value: "is_present", label: "is present", needValueField: false },
-    { value: "is_blank", label: "is blank", needValueField: false },
+    { value: "is_present", label: msg("is present"), needValueField: false },
+    { value: "is_blank", label: msg("is blank"), needValueField: false },
 
-    { value: "starts_with", label: "starts with", needValueField: true },
-    { value: "ends_with", label: "ends with", needValueField: true },
-    { value: "contains", label: "contains", needValueField: true },
-    { value: "not_contains", label: "not contains", needValueField: true },
+    { value: "starts_with", label: msg("starts with"), needValueField: true },
+    { value: "ends_with", label: msg("ends with"), needValueField: true },
+    { value: "contains", label: msg("contains"), needValueField: true },
+    { value: "not_contains", label: msg("not contains"), needValueField: true },
 
-    { value: "is_true", label: "is true", needValueField: false },
-    { value: "is_false", label: "is false", needValueField: false },
+    { value: "is_true", label: msg("is true"), needValueField: false },
+    { value: "is_false", label: msg("is false"), needValueField: false },
 
-    { value: "is_greater_than", label: "is greater than", needValueField: true },
-    { value: "is_less_than", label: "is less than", needValueField: true },
+    { value: "is_greater_than", label: msg("is greater than"), needValueField: true },
+    { value: "is_less_than", label: msg("is less than"), needValueField: true },
 
-    { value: "is_before", label: "is before", needValueField: true },
-    { value: "is_after", label: "is after", needValueField: true },
-    { value: "is_today", label: "is today", needValueField: false },
-    { value: "was_yesterday", label: "was yesterday", needValueField: false },
-    { value: "was_in_previous_week", label: "was in previous week", needValueField: false },
-    { value: "was_in_previous_month", label: "was in previous month", needValueField: false },
-    { value: "was_in_previous_year", label: "was in previous year", needValueField: false },
+    { value: "is_before", label: msg("is before"), needValueField: true },
+    { value: "is_after", label: msg("is after"), needValueField: true },
+    { value: "is_today", label: msg("is today"), needValueField: false },
+    { value: "was_yesterday", label: msg("was yesterday"), needValueField: false },
+    { value: "was_in_previous_week", label: msg("was in previous week"), needValueField: false },
+    { value: "was_in_previous_month", label: msg("was in previous month"), needValueField: false },
+    { value: "was_in_previous_year", label: msg("was in previous year"), needValueField: false },
   ],
   "value"
 );
 
 const getValue = (value) => (value ? { label: value, value } : null);
-const getOperatorValue = (value) => operatorList[value] || getValue(value);
+// An operator as an option of the select, its label in the language of the interface
+const operatorOption = (operator) => ({ ...operator, label: t(operator.label) });
+const getOperatorValue = (value) => (operatorList[value] ? operatorOption(operatorList[value]) : getValue(value));
 const doesOperatorNeedValueField = (operator) =>
   !!operatorList[operator] && operatorList[operator].needValueField === true;
 
@@ -243,7 +247,7 @@ const QueryBuilderLines = ({ modelSlug, data, onChange, level = 1, focusFirst = 
           value={getValue(line.value)}
           name="value"
           onChange={(option) => updateLine(key, { value: option.value })}
-          placeholder="Select a value"
+          placeholder={t("Select a value")}
           autoFocus={autoFocus}
           openMenuOnFocus={autoFocus}
         />
@@ -254,7 +258,7 @@ const QueryBuilderLines = ({ modelSlug, data, onChange, level = 1, focusFirst = 
           name="value"
           value={line.value || ""}
           onChange={(e) => updateLine(key, { value: e.target.value })}
-          placeholder="Enter a value"
+          placeholder={t("Enter a value")}
           autoComplete="off"
           autoFocus={autoFocus}
         />
@@ -267,7 +271,7 @@ const QueryBuilderLines = ({ modelSlug, data, onChange, level = 1, focusFirst = 
           name="value"
           value={line.value ?? ""}
           onChange={(e) => updateLine(key, { value: e.target.value })}
-          placeholder="Enter a number"
+          placeholder={t("Enter a number")}
           autoFocus={autoFocus}
         />
       );
@@ -287,22 +291,22 @@ const QueryBuilderLines = ({ modelSlug, data, onChange, level = 1, focusFirst = 
   // "Where" on the first line, the and / or choice on the second (shared by the lines of the group), then a reminder
   const joinLabel = (key) => {
     if (key === 0) {
-      return <span className="text-sm text-muted">Where</span>;
+      return <span className="text-sm text-muted">{t("Where")}</span>;
     }
     if (key === 1) {
       return (
         <NativeSelect
-          aria-label="Combine the filters with"
+          aria-label={t("Combine the filters with")}
           value={data.operator}
           onChange={(e) => onChange({ ...data, operator: e.target.value })}
           className="[&>select]:h-7 [&>select]:text-sm"
         >
-          <option value="and">and</option>
-          <option value="or">or</option>
+          <option value="and">{t("and")}</option>
+          <option value="or">{t("or")}</option>
         </NativeSelect>
       );
     }
-    return <span className="pl-[9px] text-sm text-muted">{data.operator}</span>;
+    return <span className="ps-[9px] text-sm text-muted">{data.operator === "or" ? t("or") : t("and")}</span>;
   };
 
   const removeButton = (key, label) => (
@@ -320,7 +324,7 @@ const QueryBuilderLines = ({ modelSlug, data, onChange, level = 1, focusFirst = 
   const queryLine = (line, key) => {
     if (line.type === "group") {
       return (
-        <LineLayout key={key} join={joinLabel(key)} remove={removeButton(key, "Remove the group")}>
+        <LineLayout key={key} join={joinLabel(key)} remove={removeButton(key, t("Remove the group"))}>
           <div className="rounded-lg border border-solid border-border bg-sidebar p-2 sm:p-3">
             <QueryBuilderLines
               modelSlug={modelSlug}
@@ -339,7 +343,7 @@ const QueryBuilderLines = ({ modelSlug, data, onChange, level = 1, focusFirst = 
 
     // Field, operator and value on one row; under 768 px the operator and the value go under the field
     return (
-      <LineLayout key={key} join={joinLabel(key)} remove={canRemove && removeButton(key, "Remove the filter")}>
+      <LineLayout key={key} join={joinLabel(key)} remove={canRemove && removeButton(key, t("Remove the filter"))}>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)]">
           <div className="col-span-2 md:col-span-1">
             <Select
@@ -347,7 +351,7 @@ const QueryBuilderLines = ({ modelSlug, data, onChange, level = 1, focusFirst = 
               value={selectFields.find((f) => f.value === line.field) || getValue(line.field)}
               name="field"
               onChange={(option) => changeField(key, option.value)}
-              placeholder="Select a field"
+              placeholder={t("Select a field")}
               formatOptionLabel={formatFieldOption}
               autoFocus={fieldAutoFocus}
               openMenuOnFocus={fieldAutoFocus}
@@ -356,14 +360,14 @@ const QueryBuilderLines = ({ modelSlug, data, onChange, level = 1, focusFirst = 
           {!!line.field && (
             <div className={cn(!showValue && "col-span-2 md:col-span-1")}>
               <Select
-                options={getOperators(getField(line.field))}
+                options={getOperators(getField(line.field)).map(operatorOption)}
                 value={getOperatorValue(line.operator)}
                 name="operator"
                 onChange={(option) => {
                   updateLine(key, { operator: option.value, value: "" });
                   setFocus({ key, on: "value" });
                 }}
-                placeholder="Operator"
+                placeholder={t("Operator")}
               />
             </div>
           )}
@@ -376,15 +380,15 @@ const QueryBuilderLines = ({ modelSlug, data, onChange, level = 1, focusFirst = 
   return (
     <div className="flex flex-col gap-2">
       {data.list.map(queryLine)}
-      <div className="flex flex-wrap items-center gap-1 sm:pl-[72px]">
+      <div className="flex flex-wrap items-center gap-1 sm:ps-[72px]">
         <Button variant="ghost" size="sm" onClick={add({})}>
           <Plus aria-hidden="true" />
-          Add filter
+          {t("Add filter")}
         </Button>
         {level <= 2 && (
           <Button variant="ghost" size="sm" onClick={add({ type: "group", operator: "and", list: [{}] })}>
             <FolderPlus aria-hidden="true" />
-            Add group
+            {t("Add group")}
           </Button>
         )}
       </div>

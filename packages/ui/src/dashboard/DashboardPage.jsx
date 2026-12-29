@@ -5,6 +5,7 @@ import api from "../helpers/api";
 import Grid from "./Grid";
 import { Page, PageHeader } from "../layout/PageHeader";
 import { DashboardBody } from "./DashboardBody";
+import { t } from "@/i18n";
 
 // A dashboard, read only: its charts and lists are declared in the `dashboards` option of the server
 const DashboardPage = () => {
@@ -29,7 +30,7 @@ const DashboardPage = () => {
 
   return (
     <Page>
-      <PageHeader crumbs={[{ label: "Dashboards" }, { label: state.loading ? "…" : state.dashboard.name }]} />
+      <PageHeader crumbs={[{ label: t("Dashboards") }, { label: state.loading ? "…" : state.dashboard.name }]} />
       <DashboardBody>
         {!state.loading && <Grid targetType="dashboard" targetId={state.dashboard._id} />}
       </DashboardBody>

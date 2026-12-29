@@ -8,6 +8,7 @@ import { Page, PageHeader } from "../layout/PageHeader";
 import { EmptyState } from "../layout/EmptyState";
 import { DashboardBody } from "./DashboardBody";
 import { useShell, orderDashboards } from "../shell/useShell";
+import { t } from "@/i18n";
 
 // Hooks
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -23,23 +24,25 @@ const DashboardRoutes = () => {
 
   React.useEffect(() => {
     // Set document title
-    setDocTitle(`${app.name} › Dashboard`);
+    setDocTitle(t("{app} › Dashboard", { app: app.name }));
   }, []);
 
   if (!shell.dashboardsLoaded || shell.dashboards.length === 0) {
     return (
       <Page>
-        <PageHeader crumbs={[{ label: "Dashboards" }]} />
+        <PageHeader crumbs={[{ label: t("Dashboards") }]} />
         <DashboardBody>
           {shell.dashboardsLoaded && (
             <EmptyState
               className="w-full"
               icon={LayoutDashboard}
-              title="No dashboard yet"
+              title={t("No dashboard yet")}
               description={
                 isAdmin
-                  ? "Dashboards are declared in the code of your server, in the “dashboards” option: charts and lists on your models, the same in every environment."
-                  : "No dashboard has been declared for this admin panel yet."
+                  ? t(
+                      "Dashboards are declared in the code of your server, in the “dashboards” option: charts and lists on your models, the same in every environment."
+                    )
+                  : t("No dashboard has been declared for this admin panel yet.")
               }
             />
           )}

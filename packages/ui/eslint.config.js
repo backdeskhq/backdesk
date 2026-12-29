@@ -6,7 +6,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 // npm run lint. Errors: real bugs (undefined variables, rules of hooks…); warnings: to clean up when the code is touched
 export default [
   {
-    ignores: ["node_modules/"],
+    ignores: ["node_modules/", "scripts/"],
   },
   js.configs.recommended,
   {

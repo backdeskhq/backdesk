@@ -1,6 +1,7 @@
 // Own profile and license. The name and the logo of the app come from the `name` and `logo`
 // options (served by the status and the bootstrap).
 const license = require('../license');
+const locales = require('../locales');
 const { str, rawStr } = require('../utils');
 
 module.exports = ({ store, state, auth }) => {
@@ -31,8 +32,16 @@ module.exports = ({ store, state, auth }) => {
       patch.thumbnail = thumbnail.value;
     }
 
+    // Language of the interface: a code of src/locales.js, or null to follow the `locale` option, then the browser
+    if (typeof body.locale !== 'undefined') {
+      if (body.locale !== null && !locales.isLocale(body.locale)) {
+        return res.status(400).json({ code: 'invalid_locale', message: 'Unknown language' });
+      }
+      patch.locale = body.locale;
+    }
+
     const user = Object.keys(patch).length ? await store.update('user', req.bd.user._id, patch) : req.bd.user;
-    res.json({ user: auth.publicUser(user) });
+    res.json({ user: auth.publicUser(user), locale: locales.isLocale(user.locale) ? user.locale : null });
   };
 
   // License --------------------------------------------------------------------------

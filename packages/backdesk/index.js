@@ -10,6 +10,7 @@ const express = require('express');
 const brand = require('./src/brand');
 const storeLib = require('./src/store');
 const license = require('./src/license');
+const locales = require('./src/locales');
 const authConfig = require('./src/auth/config');
 const passwords = require('./src/auth/passwords');
 const { slugify, asyncHandler, isImageSource } = require('./src/utils');
@@ -155,6 +156,8 @@ const backdesk = (options = {}) => {
     loginUrl: null,
     logoutUrl: null,
     silent: options.silent === true,
+    // Language of the interface for the users who chose none (src/locales.js). Without it, their browser decides.
+    locale: locales.isLocale(options.locale) ? options.locale : null,
     // Filled below, once the connector can describe the models (src/app/declared.js)
     modelSettings: new Map(),
     dashboards: [],
@@ -182,6 +185,9 @@ const backdesk = (options = {}) => {
       conf[name] = value;
     }
   });
+  if (typeof options.locale !== 'undefined' && options.locale !== null && !conf.locale) {
+    console.warn(`${brand.logPrefix} The "locale" option must be one of ${locales.LOCALES.map(locale => `'${locale}'`).join(', ')}, ignored`);
+  }
   if (typeof options.logo !== 'undefined' && options.logo !== null && !conf.logo) {
     console.warn(`${brand.logPrefix} The "logo" option must be an https:// URL or a data:image/… URL of 100 KB at most, ignored`);
   }

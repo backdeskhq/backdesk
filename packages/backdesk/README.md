@@ -56,6 +56,7 @@ The full documentation is on [backdesk.dev/docs](https://backdesk.dev/docs/). Th
 | `models` | array | — | ORM models, or `{ model, slug, actions, segments, options }` objects (see below). Mongoose vs Sequelize is detected from the first model. |
 | `name` | string | `'Admin'` | Name of the admin panel, shown in the sidebar, the login page and the browser tab. |
 | `logo` | string | none | Logo shown next to the name: an `https://` URL or a `data:image/…` URL of 100 KB at most. |
+| `locale` | string | the browser's language | Language of the interface for the users who chose none in their account: `'en'`, `'zh'`, `'hi'`, `'es'`, `'fr'`, `'ar'`, `'bn'`, `'pt'`, `'ru'` or `'ur'` (English, Chinese, Hindi, Spanish, French, Arabic, Bengali, Portuguese, Russian, Urdu). The names of your models and fields are shown as you wrote them. |
 | `license` | string | `process.env.BACKDESK_LICENSE` | License key. It can also be pasted in Settings → License. |
 | `users` | `[{ email, role, password?, emailCode?, firstname?, lastname? }]` | none | Who can sign in (see "Users and roles"). |
 | `roles` | `{ <key>: { name?, sections?, models, dashboards? } }` | none | Custom roles (Pro), given to users by their key. |

@@ -4,6 +4,7 @@ import { Button } from "@/ui";
 import modelsUtils from "../helpers/models";
 import QueryBuilderLines, { cleanFilters, countFilters } from "../filters/QueryBuilderLines";
 import { Modal, Spacer } from "./Modal";
+import { t, tn } from "@/i18n";
 
 const emptyFilters = { operator: "and", list: [{}] };
 
@@ -32,23 +33,29 @@ const FiltersModal = ({ modelSlug, data, applyFn, closeFn }) => {
   return (
     <Modal
       size="xl"
-      title="Filters"
-      description={`Only show the ${modelsUtils.getName(modelSlug, "plural")} that match these conditions.`}
+      title={t("Filters")}
+      description={t("Only show the {name} that match these conditions.", {
+        name: modelsUtils.getName(modelSlug, "plural"),
+      })}
       onClose={closeFn}
       bodyClassName="pb-4"
       footer={
         <>
-          {(complete > 0 || incomplete > 0) && <Button onClick={clearAll}>Clear all</Button>}
+          {(complete > 0 || incomplete > 0) && <Button onClick={clearAll}>{t("Clear all")}</Button>}
           {incomplete > 0 && (
             <span className="text-xs text-muted max-sm:hidden">
-              {incomplete} filter{incomplete > 1 ? "s" : ""} without a value won’t be applied
+              {tn(
+                "{count} filter without a value won’t be applied",
+                "{count} filters without a value won’t be applied",
+                incomplete
+              )}
             </span>
           )}
           <Spacer />
-          <Button onClick={closeFn}>Cancel</Button>
+          <Button onClick={closeFn}>{t("Cancel")}</Button>
           {!!applyFn && (
             <Button variant="primary" onClick={apply} disabled={!canApply}>
-              Apply{complete > 0 ? ` ${complete} filter${complete > 1 ? "s" : ""}` : ""}
+              {complete > 0 ? tn("Apply {count} filter", "Apply {count} filters", complete) : t("Apply")}
             </Button>
           )}
         </>

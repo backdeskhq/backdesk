@@ -1,4 +1,5 @@
 import cacheHelper from "./cache";
+import { formatNumber, t } from "../i18n";
 
 const utils = {
   displayNumber(figure, inCents = false) {
@@ -15,9 +16,7 @@ const utils = {
       return figure;
     }
     const decimals = Math.round(amount * 100) % 100 === 0 ? 0 : 2;
-    return new Intl.NumberFormat("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
-      .format(amount)
-      .replace(/,/g, " ");
+    return formatNumber(amount, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   },
 
   // Readable field name: "createdAt" => "Created at", "user_id" => "User ID", "_id" => "ID"
@@ -42,7 +41,7 @@ const utils = {
     if (!Number.isFinite(number)) {
       return value;
     }
-    return new Intl.NumberFormat("en-US", { maximumFractionDigits }).format(number).replace(/,/g, "\u202F");
+    return formatNumber(number, { maximumFractionDigits });
   },
 
   validateEmail(email) {
@@ -73,14 +72,15 @@ const utils = {
   },
 
   // Readable message from an axios error, including network errors where there is no response
-  getErrorMessage(e, fallback = "An error occured, please try again.") {
+  // The messages of the server are in English: the ones the dictionary knows are translated (src/i18n/fr/server.js)
+  getErrorMessage(e, fallback) {
     if (e && e.response && e.response.data && e.response.data.message) {
-      return e.response.data.message;
+      return t(e.response.data.message);
     }
     if (e && e.config && !e.response) {
-      return "Unable to reach the server, please check your connection and try again.";
+      return t("Unable to reach the server, please check your connection and try again.");
     }
-    return fallback;
+    return fallback || t("An error occured, please try again.");
   },
 
   // The API answered but rejected the session (invalid or expired token)

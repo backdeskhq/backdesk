@@ -7,6 +7,7 @@ import { useShell } from "../shell/useShell";
 import { collaborationPages } from "../shell/Sidebar";
 import { Page, PageBody, PageHeader } from "../layout/PageHeader";
 import FeedPage from "./FeedPage";
+import { t } from "@/i18n";
 
 // Hooks
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -29,7 +30,7 @@ const CollaborationPage = (props) => {
   const page = collaborationPages.find((p) => p.value === section);
 
   React.useEffect(() => {
-    setDocTitle(`${app.name} › Collaboration`);
+    setDocTitle(`${app.name} › ${t("Collaboration")}`);
   }, []);
 
   const baseUrl = "/collaboration";
@@ -37,7 +38,7 @@ const CollaborationPage = (props) => {
   return (
     <>
       <Page>
-        <PageHeader crumbs={[{ label: "Collaboration" }, { label: page ? page.label : "Activities" }]} />
+        <PageHeader crumbs={[{ label: t("Collaboration") }, { label: page ? t(page.label) : t("Activities") }]} />
         <PageBody>
           <FeedPage
             filter={pageFilters[section] || pageFilters.all}
@@ -45,7 +46,7 @@ const CollaborationPage = (props) => {
             onMarkedAsRead={() => shell.decreaseUpdatesCount()}
             sections={collaborationPages.map((p) => ({
               value: p.value,
-              label: p.label,
+              label: t(p.label),
               active: p.value === section,
               path: `${baseUrl}/${p.value}`,
             }))}

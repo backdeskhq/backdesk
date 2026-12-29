@@ -3,6 +3,7 @@ import { MentionsInput, Mention } from "react-mentions";
 import { Button, cn } from "@/ui";
 
 import cacheHelper from "../helpers/cache";
+import { t } from "@/i18n";
 
 // Comment box with @mentions of the other users. onSubmit(text) returns a promise; the box is emptied when it resolves
 // Cmd/Ctrl + Enter sends the comment
@@ -29,11 +30,12 @@ const mentionsStyle = {
     },
   },
 };
-const sendShortcut = /Mac|iPhone|iPad/.test(navigator.platform || "") ? "⌘ + Enter" : "Ctrl + Enter";
+const isApple = /Mac|iPhone|iPad/.test(navigator.platform || "");
 
 const mentionStyle = { backgroundColor: "rgb(var(--am-primary-soft))", borderRadius: 3 };
 
-const Composer = ({ onSubmit, placeholder = "Leave a comment, @ to mention…", submitLabel = "Comment", className }) => {
+// placeholder and submitLabel: already translated, "Leave a comment, @ to mention…" and "Comment" by default
+const Composer = ({ onSubmit, placeholder, submitLabel, className }) => {
   const [comment, setComment] = React.useState("");
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState("");
@@ -48,7 +50,7 @@ const Composer = ({ onSubmit, placeholder = "Leave a comment, @ to mention…", 
     setError("");
     Promise.resolve(onSubmit(comment))
       .then(() => setComment(""))
-      .catch(() => setError("The comment could not be sent, please try again."))
+      .catch(() => setError(t("The comment could not be sent, please try again.")))
       .finally(() => setSending(false));
   };
 
@@ -68,15 +70,15 @@ const Composer = ({ onSubmit, placeholder = "Leave a comment, @ to mention…", 
           style={mentionsStyle}
           className="text-sm text-foreground"
           allowSuggestionsAboveCursor={true}
-          placeholder={placeholder}
-          aria-label="Comment"
+          placeholder={placeholder || t("Leave a comment, @ to mention…")}
+          aria-label={t("Comment")}
         >
           <Mention trigger="@" data={teammates} style={mentionStyle} />
         </MentionsInput>
         <div className="mt-2 flex items-center justify-between gap-2">
-          <span className="text-2xs text-muted max-sm:hidden">{sendShortcut} to send</span>
+          <span className="text-2xs text-muted max-sm:hidden">{isApple ? t("⌘ + Enter to send") : t("Ctrl + Enter to send")}</span>
           <Button type="submit" variant="primary" size="sm" disabled={!comment.trim() || sending}>
-            {sending ? "Sending…" : submitLabel}
+            {sending ? t("Sending…") : submitLabel || t("Comment")}
           </Button>
         </div>
       </div>

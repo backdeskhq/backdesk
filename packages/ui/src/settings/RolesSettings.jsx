@@ -2,6 +2,7 @@ import React from "react";
 import _ from "lodash";
 import { Check, Minus, ShieldCheck } from "lucide-react";
 import { Avatar, Tooltip, toast, userDisplayName } from "@/ui";
+import { msg, t, tx } from "@/i18n";
 
 import api from "../helpers/api";
 import cacheHelper from "../helpers/cache";
@@ -26,27 +27,27 @@ const MembersStack = ({ members }) => {
       {shown.map((member) => {
         return (
           <Tooltip key={member._id} label={userDisplayName(member)}>
-            <span className="-ml-1.5 rounded-full ring-2 ring-background first:ml-0">
+            <span className="-ms-1.5 rounded-full ring-2 ring-background first:ms-0">
               <Avatar name={userDisplayName(member)} src={member.thumbnail} size="sm" tone="soft" />
             </span>
           </Tooltip>
         );
       })}
       {members.length > shown.length && (
-        <span className="ml-1.5 text-xs text-muted">+{members.length - shown.length}</span>
+        <span className="ms-1.5 text-xs text-muted">+{members.length - shown.length}</span>
       )}
     </div>
   );
 };
 
-const SECTION_LABELS = { data: "Data", dashboard: "Dashboards", collaboration: "Collaboration" };
+const SECTION_LABELS = { data: msg("Data"), dashboard: msg("Dashboards"), collaboration: msg("Collaboration") };
 
 // A yes / no permission
 const Flag = ({ value }) =>
   value ? (
-    <Check className="size-4 text-success" aria-label="Yes" />
+    <Check className="size-4 text-success" aria-label={t("Yes")} />
   ) : (
-    <Minus className="size-4 text-disabled" aria-label="No" />
+    <Minus className="size-4 text-disabled" aria-label={t("No")} />
   );
 
 // A permission that is everything ("*"), a list (fields, actions, segments) or nothing
@@ -66,11 +67,11 @@ const dashboardsSummary = (role) => {
   const exceptions = Object.keys(role.dashboards || {}).filter(
     (slug) => (role.dashboards[slug] === "none") !== hiddenByDefault
   );
-  const base = hiddenByDefault ? "none" : "all";
   if (exceptions.length === 0) {
-    return base;
+    return hiddenByDefault ? t("Dashboards: none") : t("Dashboards: all");
   }
-  return `${base}, ${hiddenByDefault ? "except" : "without"} ${exceptions.join(", ")}`;
+  const list = exceptions.join(", ");
+  return hiddenByDefault ? t("Dashboards: none, except {list}", { list }) : t("Dashboards: all, without {list}", { list });
 };
 
 const RoleCard = ({ role, modelNames }) => (
@@ -79,24 +80,26 @@ const RoleCard = ({ role, modelNames }) => (
       <div className="min-w-[160px] flex-1">
         <h2 className="m-0 text-sm font-semibold text-foreground">{role.name}</h2>
         <div className="mt-0.5 text-xs text-muted">
-          <code>{role.key}</code> · {role.sections.map((section) => SECTION_LABELS[section] || section).join(", ") || "No section"}
-          {role.sections.includes("dashboard") && ` · Dashboards: ${dashboardsSummary(role)}`}
+          <code>{role.key}</code> ·{" "}
+          {role.sections.map((section) => (SECTION_LABELS[section] ? t(SECTION_LABELS[section]) : section)).join(", ") ||
+            t("No section")}
+          {role.sections.includes("dashboard") && ` · ${dashboardsSummary(role)}`}
         </div>
       </div>
       <MembersStack members={role.members} />
     </div>
     {role.models.length === 0 ? (
-      <p className="m-0 px-4 py-3 text-sm text-subtle">This role gives access to no model.</p>
+      <p className="m-0 px-4 py-3 text-sm text-subtle">{t("This role gives access to no model.")}</p>
     ) : (
       <div className="px-1">
         <SettingsTable
           columns={[
-            { label: "Model" },
-            { label: "Create" },
-            { label: "Update" },
-            { label: "Delete" },
-            { label: "Actions" },
-            { label: "Segments" },
+            { label: t("Model") },
+            { label: t("Create") },
+            { label: t("Update") },
+            { label: t("Delete") },
+            { label: t("Actions") },
+            { label: t("Segments") },
           ]}
         >
           {role.models.map((model) => (
@@ -155,13 +158,11 @@ const RolesSettings = () => {
 
   return (
     <SettingsPage
-      title="Roles"
-      description={
-        <>
-          A custom role defines what its users can see and do: sections, models and operations. Roles are the{" "}
-          <code>roles</code> option of your server, the same in every environment. Admins always have full access.
-        </>
-      }
+      title={t("Roles")}
+      description={tx(
+        "A custom role defines what its users can see and do: sections, models and operations. Roles are the {option} option of your server, the same in every environment. Admins always have full access.",
+        { option: <code>roles</code> }
+      )}
     >
       {!roles ? (
         <SettingsSkeleton />
@@ -170,16 +171,18 @@ const RolesSettings = () => {
           {!enabled && (
             <div className="mb-6">
               <UpgradeNotice feature="roles">
-                Without a custom role, a member sees all the data and dashboards, and has no access to the settings.
-                {roles.length > 0 && " The users of the roles below cannot sign in without the license."}
+                {t("Without a custom role, a member sees all the data and dashboards, and has no access to the settings.")}
+                {roles.length > 0 && ` ${t("The users of the roles below cannot sign in without the license.")}`}
               </UpgradeNotice>
             </div>
           )}
           {roles.length === 0 && enabled && (
             <EmptyState
               icon={ShieldCheck}
-              title="No custom role yet"
-              description="Members see all the data and dashboards. Declare a role in the “roles” option of your server to limit what some users can see and do, then give it to them in “users”."
+              title={t("No custom role yet")}
+              description={t(
+                "Members see all the data and dashboards. Declare a role in the “roles” option of your server to limit what some users can see and do, then give it to them in “users”."
+              )}
             />
           )}
           {roles.map((role) => (

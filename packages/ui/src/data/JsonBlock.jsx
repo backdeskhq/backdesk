@@ -1,5 +1,6 @@
 import React from "react";
 import { cn } from "@/ui";
+import { tn } from "@/i18n";
 
 // Light, read-only JSON viewer with syntax colors (rendered as React elements, no HTML injection)
 const tokenRegex =
@@ -59,8 +60,8 @@ export const JsonBlock = ({ value, className }) => {
 // "{…} 4 keys" / "[…] 3 items": compact summary of a JSON value in the lists
 export const jsonSummary = (value) => {
   if (Array.isArray(value)) {
-    return `[…] ${value.length} ${value.length > 1 ? "items" : "item"}`;
+    return tn("[…] {count} item", "[…] {count} items", value.length);
   }
   const count = Object.keys(value || {}).length;
-  return `{…} ${count} ${count > 1 ? "keys" : "key"}`;
+  return tn("{…} {count} key", "{…} {count} keys", count);
 };

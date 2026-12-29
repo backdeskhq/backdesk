@@ -6,6 +6,7 @@ import utils from "../helpers/utils";
 import modelsUtils from "../helpers/models";
 import DateTimeInput from "./DateTimeInput";
 import RefSelect from "./RefSelect";
+import { t } from "@/i18n";
 
 // Editor of a field of an item (item page in edition mode, creation of an item)
 // props: data (the item), attr (field path), modelConfig, handleChange(attr, value)
@@ -25,12 +26,12 @@ const FieldEditor = (props) => {
   const { data, attr, modelConfig } = props;
 
   if (!data || !attr || !modelConfig) {
-    return <span className="text-xs text-danger-text">Invalid field</span>;
+    return <span className="text-xs text-danger-text">{t("Invalid field")}</span>;
   }
 
   const fieldProperties = modelConfig.properties.find((prop) => prop.path === attr);
   if (!fieldProperties) {
-    return <span className="text-xs text-muted">Unmanaged field: {attr}</span>;
+    return <span className="text-xs text-muted">{t("Unmanaged field: {field}", { field: attr })}</span>;
   }
 
   const isRef = !!(fieldProperties.ref || fieldProperties.refPath);
@@ -87,7 +88,7 @@ const FieldEditor = (props) => {
           options={options}
           value={value ? { value, label: value } : null}
           onChange={handleSelect}
-          placeholder="Select a value…"
+          placeholder={t("Select a value…")}
         />
       );
     }
@@ -103,7 +104,7 @@ const FieldEditor = (props) => {
     return (
       <label className="inline-flex h-8 cursor-pointer items-center gap-2 text-sm text-foreground">
         <Checkbox checked={!!value} onCheckedChange={() => props.handleChange(attr, !value)} />
-        {value ? "Yes" : "No"}
+        {value ? t("Yes") : t("No")}
       </label>
     );
   }
@@ -137,7 +138,7 @@ const FieldEditor = (props) => {
           options={fieldProperties.enum.map((e) => ({ value: e, label: e }))}
           value={formattedValue}
           onChange={handleSelect}
-          placeholder="Select one or several values…"
+          placeholder={t("Select one or several values…")}
         />
       );
     }
@@ -147,9 +148,9 @@ const FieldEditor = (props) => {
         isMulti
         value={formattedValue}
         onChange={handleSelect}
-        placeholder="Type a value and press Enter…"
-        formatCreateLabel={(input) => `Add “${input}”`}
-        noOptionsMessage={() => "Type a value and press Enter"}
+        placeholder={t("Type a value and press Enter…")}
+        formatCreateLabel={(input) => t("Add “{value}”", { value: input })}
+        noOptionsMessage={() => t("Type a value and press Enter")}
       />
     );
   }
@@ -164,7 +165,7 @@ const FieldEditor = (props) => {
 
   return (
     <span className="text-xs text-muted">
-      Unmanaged field: {attr} ({type})
+      {t("Unmanaged field: {field} ({type})", { field: attr, type })}
     </span>
   );
 };

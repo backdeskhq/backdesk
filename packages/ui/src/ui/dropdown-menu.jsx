@@ -2,13 +2,15 @@ import React from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronRight } from "lucide-react";
 import { cn } from "./lib/cn";
+import { getDirection } from "../i18n";
 
 const contentClassName =
   "z-[1500] min-w-[200px] animate-pop-in rounded-lg border border-solid border-border-strong bg-background p-1 shadow-popover outline-none";
 const itemClassName =
   "flex h-[30px] cursor-pointer select-none items-center gap-2 rounded-[5px] px-2 text-sm text-foreground outline-none data-[disabled]:pointer-events-none data-[highlighted]:bg-fill data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted";
 
-export const DropdownMenu = DropdownMenuPrimitive.Root;
+// The menu follows the direction of the language (it would stay left-to-right on its own)
+export const DropdownMenu = (props) => <DropdownMenuPrimitive.Root dir={getDirection()} {...props} />;
 export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 export const DropdownMenuGroup = DropdownMenuPrimitive.Group;
 
@@ -55,7 +57,7 @@ export const DropdownMenuSubTrigger = React.forwardRef(({ className, children, .
     {...props}
   >
     {children}
-    <ChevronRight className="ml-auto" aria-hidden="true" />
+    <ChevronRight className="ms-auto rtl:rotate-180" aria-hidden="true" />
   </DropdownMenuPrimitive.SubTrigger>
 ));
 DropdownMenuSubTrigger.displayName = "DropdownMenuSubTrigger";
@@ -78,7 +80,7 @@ export const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup;
 export const DropdownMenuRadioItem = React.forwardRef(({ className, children, ...props }, ref) => (
   <DropdownMenuPrimitive.RadioItem ref={ref} className={cn(itemClassName, className)} {...props}>
     {children}
-    <DropdownMenuPrimitive.ItemIndicator className="ml-auto flex">
+    <DropdownMenuPrimitive.ItemIndicator className="ms-auto flex">
       <Check className="!text-foreground" aria-hidden="true" />
     </DropdownMenuPrimitive.ItemIndicator>
   </DropdownMenuPrimitive.RadioItem>

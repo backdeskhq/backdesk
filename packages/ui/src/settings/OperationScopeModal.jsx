@@ -1,5 +1,6 @@
 import React from "react";
 import { Button, Checkbox, SegmentedControl } from "@/ui";
+import { t } from "@/i18n";
 
 import { Modal, Spacer } from "../modals/Modal";
 
@@ -24,32 +25,32 @@ const OperationScopeModal = ({ title, itemsList, selectValue, selectedItems, app
 
   return (
     <Modal
-      title={title || "Operation settings"}
+      title={title || t("Operation settings")}
       onClose={closeFn}
       onSubmit={apply}
       footer={
         <>
           <Spacer />
-          <Button onClick={closeFn}>Cancel</Button>
+          <Button onClick={closeFn}>{t("Cancel")}</Button>
           <Button type="submit" variant="primary">
-            Apply
+            {t("Apply")}
           </Button>
         </>
       }
     >
       <SegmentedControl
-        aria-label="Scope"
+        aria-label={t("Scope")}
         className="mb-4"
         value={mode}
         onChange={setMode}
         options={[
-          { value: "all", label: "All" },
-          { value: "selected", label: "Only some of them" },
+          { value: "all", label: t("All") },
+          { value: "selected", label: t("Only some of them") },
         ]}
       />
       {mode === "selected" &&
         (itemsList.length === 0 ? (
-          <div className="pb-2 text-sm text-muted">Nothing to select on this model.</div>
+          <div className="pb-2 text-sm text-muted">{t("Nothing to select on this model.")}</div>
         ) : (
           <div className="grid grid-cols-2 gap-x-3 pb-2 max-sm:grid-cols-1">
             {itemsList.map((item) => (

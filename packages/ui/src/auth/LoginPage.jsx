@@ -9,6 +9,7 @@ import { FormRow, ModalError } from "../modals/Modal";
 import { AuthLayout, useAuthTitle } from "./AuthLayout";
 import { reloadApp } from "./session";
 import { apiBase } from "../helpers/runtime";
+import { msg, t } from "@/i18n";
 
 // Page requested before being redirected to the login: a path of the app, relative to its mount path.
 // Resolved like the browser does, to also reject "/\evil.com" or "/<tab>/evil.com" which lead to another site
@@ -37,19 +38,19 @@ const TextButton = ({ onClick, children, disabled }) => (
   </button>
 );
 
-// Why a single sign-on did not open a session (`?sso_error=` set by the server)
+// Why a single sign-on did not open a session (`?sso_error=` set by the server), translated when it is shown
 const SSO_ERRORS = {
-  unknown_user: "This account is not allowed to open this admin panel. Ask an admin to add your email address.",
-  email_not_verified: "Your identity provider has not verified your email address.",
-  no_email: "Your identity provider did not share an email address.",
-  wrong_domain: "Sign in with an account of your organization.",
-  invalid_state: "This sign-in has expired. Try again.",
-  invalid_token: "The answer of your identity provider could not be verified. Try again.",
-  access_denied: "The sign-in was cancelled.",
-  provider_error: "Your identity provider could not be reached. Try again in a moment.",
-  license_required: "This account needs a Pro license on this admin panel. Ask an admin.",
-  not_configured: "This way of signing in is not available.",
-  configuration: "Single sign-on is not set up correctly on the server.",
+  unknown_user: msg("This account is not allowed to open this admin panel. Ask an admin to add your email address."),
+  email_not_verified: msg("Your identity provider has not verified your email address."),
+  no_email: msg("Your identity provider did not share an email address."),
+  wrong_domain: msg("Sign in with an account of your organization."),
+  invalid_state: msg("This sign-in has expired. Try again."),
+  invalid_token: msg("The answer of your identity provider could not be verified. Try again."),
+  access_denied: msg("The sign-in was cancelled."),
+  provider_error: msg("Your identity provider could not be reached. Try again in a moment."),
+  license_required: msg("This account needs a Pro license on this admin panel. Ask an admin."),
+  not_configured: msg("This way of signing in is not available."),
+  configuration: msg("Single sign-on is not set up correctly on the server."),
 };
 
 // "Continue with Google": a full page load to the server, which sends the browser to the provider
@@ -63,7 +64,7 @@ const SsoButtons = ({ providers, next, withDivider }) => {
       {withDivider && (
         <div className="flex items-center gap-3 text-xs text-muted" role="separator">
           <span className="h-px flex-1 bg-border" />
-          or
+          {t("or")}
           <span className="h-px flex-1 bg-border" />
         </div>
       )}
@@ -73,7 +74,7 @@ const SsoButtons = ({ providers, next, withDivider }) => {
           href={`${apiBase}/auth/sso/${encodeURIComponent(provider.id)}/start${query}`}
           className={buttonVariants({ variant: withDivider ? "secondary" : "primary", size: "lg", className: "w-full no-underline" })}
         >
-          Continue with {provider.name}
+          {t("Continue with {name}", { name: provider.name })}
         </a>
       ))}
     </div>
@@ -98,9 +99,9 @@ const LoginPage = ({ status }) => {
   // A single sign-on that failed comes back here with its reason
   const [error, setError] = React.useState(() => {
     const code = new URLSearchParams(location.search).get("sso_error");
-    return code ? SSO_ERRORS[code] || SSO_ERRORS.provider_error : "";
+    return code ? t(SSO_ERRORS[code] || SSO_ERRORS.provider_error) : "";
   });
-  useAuthTitle(status.app, "Login");
+  useAuthTitle(status.app, t("Login"));
 
   const goTo = (nextStep) => {
     setError("");
@@ -147,13 +148,13 @@ const LoginPage = ({ status }) => {
   };
 
   const emailField = (
-    <FormRow label="Email address" htmlFor="login-email">
+    <FormRow label={t("Email address")} htmlFor="login-email">
       <Input
         id="login-email"
         type="email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        placeholder="you@company.com"
+        placeholder={t("you@company.com")}
         autoComplete="email"
         autoFocus
         required
@@ -164,7 +165,7 @@ const LoginPage = ({ status }) => {
   // Nobody has a password nor an email code: single sign-on is the only way in
   if (!hasForm && providers.length > 0) {
     return (
-      <AuthLayout app={status.app} title={`Log in to ${status.app.name}`}>
+      <AuthLayout app={status.app} title={t("Log in to {name}", { name: status.app.name })}>
         <div className="flex flex-col gap-4">
           {error && <ModalError>{error}</ModalError>}
           <SsoButtons providers={providers} next={next} />
@@ -177,11 +178,11 @@ const LoginPage = ({ status }) => {
     return (
       <AuthLayout
         app={status.app}
-        title="Enter your code"
-        description={`If ${email} can sign in with a code, we just sent it. It is valid for 10 minutes.`}
+        title={t("Enter your code")}
+        description={t("If {email} can sign in with a code, we just sent it. It is valid for 10 minutes.", { email })}
       >
         <form onSubmit={submit} className="flex flex-col gap-4">
-          <FormRow label="6-digit code" htmlFor="login-code">
+          <FormRow label={t("6-digit code")} htmlFor="login-code">
             <Input
               id="login-code"
               value={code}
@@ -197,12 +198,12 @@ const LoginPage = ({ status }) => {
           {error && <ModalError>{error}</ModalError>}
           <Button type="submit" variant="primary" size="lg" className="w-full" disabled={loading || code.length !== 6}>
             {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
-            Log in
+            {t("Log in")}
           </Button>
           <div className="flex items-center justify-between">
-            <TextButton onClick={() => goTo("code-email")}>Use another email</TextButton>
+            <TextButton onClick={() => goTo("code-email")}>{t("Use another email")}</TextButton>
             <TextButton onClick={sendCode} disabled={loading}>
-              Send a new code
+              {t("Send a new code")}
             </TextButton>
           </div>
         </form>
@@ -214,19 +215,19 @@ const LoginPage = ({ status }) => {
     return (
       <AuthLayout
         app={status.app}
-        title={`Log in to ${status.app.name}`}
-        description="We send you a code by email, no password needed."
+        title={t("Log in to {name}", { name: status.app.name })}
+        description={t("We send you a code by email, no password needed.")}
       >
         <form onSubmit={submit} className="flex flex-col gap-4">
           {emailField}
           {error && <ModalError>{error}</ModalError>}
           <Button type="submit" variant="primary" size="lg" className="w-full" disabled={loading || !email}>
             {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
-            Email me a code
+            {t("Email me a code")}
           </Button>
           {methods.password && (
             <div className="text-center">
-              <TextButton onClick={() => goTo("password")}>Use a password instead</TextButton>
+              <TextButton onClick={() => goTo("password")}>{t("Use a password instead")}</TextButton>
             </div>
           )}
           <SsoButtons providers={providers} next={next} withDivider />
@@ -236,15 +237,15 @@ const LoginPage = ({ status }) => {
   }
 
   return (
-    <AuthLayout app={status.app} title={`Log in to ${status.app.name}`}>
+    <AuthLayout app={status.app} title={t("Log in to {name}", { name: status.app.name })}>
       <form onSubmit={submit} className="flex flex-col gap-4">
         {emailField}
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
             <label htmlFor="login-password" className="text-xs font-medium text-secondary">
-              Password
+              {t("Password")}
             </label>
-            {methods.email_code && <TextButton onClick={() => goTo("code-email")}>Email me a code instead</TextButton>}
+            {methods.email_code && <TextButton onClick={() => goTo("code-email")}>{t("Email me a code instead")}</TextButton>}
           </div>
           <Input
             id="login-password"
@@ -258,7 +259,7 @@ const LoginPage = ({ status }) => {
         {error && <ModalError>{error}</ModalError>}
         <Button type="submit" variant="primary" size="lg" className="w-full" disabled={loading || !email || !password}>
           {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
-          Log in
+          {t("Log in")}
         </Button>
         <SsoButtons providers={providers} next={next} withDivider />
       </form>

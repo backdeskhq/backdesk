@@ -1,6 +1,7 @@
 import React from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/ui";
+import { t } from "@/i18n";
 
 import cacheHelper from "../helpers/cache";
 import CopyField from "../forms/CopyField";
@@ -12,7 +13,7 @@ export const isMasked = (value) =>
 
 // The value never reached the browser: the dots say that there is one
 export const MaskDots = () => (
-  <span className="select-none tracking-widest text-muted" aria-label="Masked value" title="Masked value">
+  <span className="select-none tracking-widest text-muted" aria-label={t("Masked value")} title={t("Masked value")}>
     ••••••••
   </span>
 );
@@ -31,9 +32,9 @@ const MaskedValue = ({ modelSlug, itemId, field, revealable }) => {
     return (
       <div className="flex items-center gap-2 font-normal">
         <CopyField value={text === null || typeof text === "undefined" ? "" : text} label={field} className="min-w-0 flex-1" />
-        <Button onClick={() => setRevealed(null)} aria-label="Hide the value">
+        <Button onClick={() => setRevealed(null)} aria-label={t("Hide the value")}>
           <EyeOff aria-hidden="true" />
-          Hide
+          {t("Hide")}
         </Button>
       </div>
     );
@@ -45,7 +46,7 @@ const MaskedValue = ({ modelSlug, itemId, field, revealable }) => {
       {revealable && method && itemId && (
         <Button size="sm" onClick={() => setAsking(true)}>
           <Eye aria-hidden="true" />
-          Reveal
+          {t("Reveal")}
         </Button>
       )}
       {asking && (

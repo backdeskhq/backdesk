@@ -3,6 +3,8 @@ import _ from "lodash";
 import { SmilePlus } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger, Tooltip, cn } from "@/ui";
 
+import { t } from "@/i18n";
+
 // Emoji reactions of an activity or of a comment
 // reactions: [{ user_id, emoji_code }]; onUpdate(newReactions) saves them
 
@@ -73,11 +75,11 @@ const Reactions = ({ reactions, currentUser, onUpdate }) => {
         );
       })}
       <Popover open={open} onOpenChange={setOpen}>
-        <Tooltip label="Add a reaction">
+        <Tooltip label={t("Add a reaction")}>
           <PopoverTrigger asChild>
             <button
               type="button"
-              aria-label="Add a reaction"
+              aria-label={t("Add a reaction")}
               className="inline-flex size-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted hover:bg-fill hover:text-foreground"
             >
               <SmilePlus className="size-3.5" aria-hidden="true" />

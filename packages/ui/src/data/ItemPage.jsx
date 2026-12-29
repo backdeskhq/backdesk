@@ -15,6 +15,7 @@ import {
   cn,
 } from "@/ui";
 import { Page } from "../layout/PageHeader";
+import { t } from "@/i18n";
 
 
 // Building blocks of the item page (src/data/DataItem.js)
@@ -84,10 +85,10 @@ export const useActivityPanel = (forceOpen = false) => {
 
 // Header button of the large screens: shows / hides the activity column
 export const ActivityToggle = ({ active, onClick }) => (
-  <Tooltip label={active ? "Hide the activity" : "Show the activity"}>
+  <Tooltip label={active ? t("Hide the activity") : t("Show the activity")}>
     <Button aria-pressed={active ? "true" : "false"} onClick={onClick} className={cn(active && "bg-fill")}>
       <MessageSquare aria-hidden="true" />
-      Activity
+      {t("Activity")}
     </Button>
   </Tooltip>
 );
@@ -109,7 +110,7 @@ const CopyId = ({ id }) => {
   };
 
   return (
-    <Tooltip label={copied ? "Copied" : "Copy the ID"} open={copied || undefined}>
+    <Tooltip label={copied ? t("Copied") : t("Copy the ID")} open={copied || undefined}>
       <button
         type="button"
         onClick={copy}
@@ -145,7 +146,7 @@ export const ItemTitle = ({ title, id, fallbackName }) => {
 // Underlined tabs. tabs: [{ value, label, count? }]
 export const ItemTabs = ({ value, onChange, tabs, disabled }) => (
   <Tabs value={value} onValueChange={onChange} activationMode="manual">
-    <TabsList aria-label="Item sections" className="mb-6 overflow-x-auto">
+    <TabsList aria-label={t("Item sections")} className="mb-6 overflow-x-auto">
       {tabs.map((tab) => (
         <TabsTrigger key={tab.value} value={tab.value} disabled={disabled} className="shrink-0 disabled:opacity-50">
           {tab.label}
@@ -173,7 +174,7 @@ export const ItemActionsMenu = ({ actions = [], loading, disabled }) => {
       <DropdownMenuTrigger asChild disabled={isDisabled}>
         <Button disabled={isDisabled}>
           {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
-          Actions
+          {t("Actions")}
           <ChevronDown aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
@@ -198,17 +199,19 @@ export const ItemActionsMenu = ({ actions = [], loading, disabled }) => {
 export const RelationsNav = ({ items, value, onChange }) => {
   const isAmbiguous = (label) => items.filter((item) => item.label === label).length > 1;
   return (
-    <nav aria-label="Relations" className="sticky top-0 flex w-[200px] shrink-0 flex-col gap-px self-start">
+    <nav aria-label={t("Relations")} className="sticky top-0 flex w-[200px] shrink-0 flex-col gap-px self-start">
       {items.map((item) => {
         const active = item.value === value;
         return (
-          <Tooltip key={item.value} label={item.hint ? `Linked by the “${item.hint}” field` : null} side="right">
+          <Tooltip key={item.value} label={item.hint ? t("Linked by the “{field}” field", { field: item.hint }) : null}
+            side="right"
+          >
             <button
               type="button"
               onClick={() => onChange(item.value)}
               aria-current={active ? "true" : undefined}
               className={cn(
-                "flex h-7 min-w-0 cursor-pointer items-center gap-1.5 rounded border-0 bg-transparent px-2 text-left font-sans text-sm font-medium",
+                "flex h-7 min-w-0 cursor-pointer items-center gap-1.5 rounded border-0 bg-transparent px-2 text-start font-sans text-sm font-medium",
                 active ? "bg-active text-foreground" : "text-secondary hover:bg-fill hover:text-foreground"
               )}
             >
@@ -239,7 +242,7 @@ export const OverviewArea = ({ children }) => (
 
 // Loading state of the item page
 export const ItemSkeleton = () => (
-  <div aria-busy="true" aria-label="Loading">
+  <div aria-busy="true" aria-label={t("Loading")}>
     <div className="mb-5 flex items-center gap-3">
       <div className="size-9 animate-pulse rounded-full bg-fill" />
       <div>

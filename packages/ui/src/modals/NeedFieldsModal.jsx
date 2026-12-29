@@ -3,6 +3,7 @@ import { Button, Input, Select } from "@/ui";
 
 import DateTimeInput from "../forms/DateTimeInput";
 import { FormRow, Modal, Spacer } from "./Modal";
+import { t } from "@/i18n";
 
 // Form asked by an action of the host application before running it
 // data: { title, submitLabel, fields: [{ name, label, type: "text" | "number" | "date" | "select", required,
@@ -53,7 +54,7 @@ const NeedFieldsModal = ({ data, requestFn, closeFn }) => {
           options={options}
           value={options.find((option) => option.value === values[field.name]) || null}
           onChange={(option) => set(field.name, option.value)}
-          placeholder={field.placeholder || "Select…"}
+          placeholder={field.placeholder || t("Select…")}
         />
       );
     }
@@ -70,15 +71,15 @@ const NeedFieldsModal = ({ data, requestFn, closeFn }) => {
 
   return (
     <Modal
-      title={(data && data.title) || "Required fields to continue"}
+      title={(data && data.title) || t("Required fields to continue")}
       onClose={closeFn}
       onSubmit={submit}
       footer={
         <>
           <Spacer />
-          <Button onClick={closeFn}>Cancel</Button>
+          <Button onClick={closeFn}>{t("Cancel")}</Button>
           <Button type="submit" variant="primary">
-            {(data && data.submitLabel) || "Submit"}
+            {(data && data.submitLabel) || t("Submit")}
           </Button>
         </>
       }

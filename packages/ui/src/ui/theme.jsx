@@ -8,6 +8,7 @@ import {
   DropdownMenuRadioItem,
 } from "./dropdown-menu";
 import { STORAGE_PREFIX } from "../brand";
+import { msg, t } from "../i18n";
 
 // Theme of the app: "light", "dark" or "system" (follows the OS), saved in the browser.
 // The "dark" class on <html> switches the design tokens (src/ui/styles.css). index.html applies it before
@@ -71,10 +72,11 @@ export const tokenColor = (name, alpha = 1) => {
   return `rgba(${channels.join(", ")}, ${alpha})`;
 };
 
+// label: translated when it is shown, with t(option.label)
 export const themeOptions = [
-  { value: "system", label: "System", icon: Monitor },
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: msg("System"), icon: Monitor },
+  { value: "light", label: msg("Light"), icon: Sun },
+  { value: "dark", label: msg("Dark"), icon: Moon },
 ];
 
 // "Theme" entry of the user menus, with the 3 choices in a submenu
@@ -83,13 +85,13 @@ export const ThemeSubMenu = () => {
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
-        <SunMoon aria-hidden="true" /> Theme
+        <SunMoon aria-hidden="true" /> {t("Theme")}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent>
         <DropdownMenuRadioGroup value={preference} onValueChange={setPreference}>
           {themeOptions.map(({ value, label, icon: Icon }) => (
             <DropdownMenuRadioItem key={value} value={value} onSelect={(e) => e.preventDefault()}>
-              <Icon aria-hidden="true" /> {label}
+              <Icon aria-hidden="true" /> {t(label)}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

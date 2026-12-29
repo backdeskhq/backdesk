@@ -29,7 +29,7 @@ export const Modal = ({ title, description, onClose, onSubmit, footer, size = "m
           className="flex min-h-0 flex-1 flex-col"
           {...(onSubmit ? { onSubmit, autoComplete: "off", noValidate: false } : {})}
         >
-          <div className="shrink-0 px-5 pb-3 pr-12 pt-5">
+          <div className="shrink-0 px-5 pb-3 pe-12 pt-5">
             <DialogTitle>{title}</DialogTitle>
             {description ? (
               <DialogDescription>{description}</DialogDescription>

@@ -1,6 +1,7 @@
 import React from "react";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { Button, Textarea, toast } from "@/ui";
+import { t } from "@/i18n";
 
 import api from "../helpers/api";
 import utils from "../helpers/utils";
@@ -10,14 +11,14 @@ import { BRAND_URLS } from "../brand";
 import { licenseReasonMessage } from "./upgrade";
 
 // Link to the pricing page of the product
-export const BuyLicenseLink = ({ children = "Buy a license" }) => (
+export const BuyLicenseLink = ({ children }) => (
   <a
     href={BRAND_URLS.pricing}
     target="_blank"
     rel="noreferrer"
     className="inline-flex items-center gap-1 text-sm font-medium text-primary-hover no-underline hover:underline"
   >
-    {children}
+    {children || t("Buy a license")}
     <ExternalLink className="size-3.5" aria-hidden="true" />
   </a>
 );
@@ -38,7 +39,7 @@ const LicenseKeyForm = ({ onActivated, autoFocus = false }) => {
         setSaving(false);
         setKey("");
         shell.setLicense(license);
-        toast.success("The license has been activated");
+        toast.success(t("The license has been activated"));
         if (onActivated) {
           onActivated(license);
         }
@@ -58,7 +59,7 @@ const LicenseKeyForm = ({ onActivated, autoFocus = false }) => {
     <div>
       <ModalError>{error}</ModalError>
       <Textarea
-        aria-label="License key"
+        aria-label={t("License key")}
         rows={3}
         value={key}
         onChange={(e) => setKey(e.target.value)}
@@ -70,7 +71,7 @@ const LicenseKeyForm = ({ onActivated, autoFocus = false }) => {
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Button variant="primary" disabled={saving || !key.trim()} onClick={activate}>
           {saving && <Loader2 className="animate-spin" aria-hidden="true" />}
-          Activate
+          {t("Activate")}
         </Button>
         <BuyLicenseLink />
       </div>

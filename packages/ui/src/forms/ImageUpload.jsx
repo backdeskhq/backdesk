@@ -1,6 +1,7 @@
 import React from "react";
 import { ImageUp, Loader2 } from "lucide-react";
 import { cn } from "@/ui";
+import { t } from "@/i18n";
 
 // Image picker (click or drop) for an avatar or a logo. There is no upload: the image is resized in the browser
 // (256×256 at most, under 64 KB) and given as a `data:` URL, saved with the rest of the form.
@@ -70,7 +71,8 @@ export const resizeImage = async (file) => {
   throw new Error("image too heavy");
 };
 
-const ImageUpload = ({ image, onChange, label = "Upload an image", shape = "square" }) => {
+const ImageUpload = ({ image, onChange, label: givenLabel, shape = "square" }) => {
+  const label = givenLabel || t("Upload an image");
   const [dragging, setDragging] = React.useState(false);
   const [working, setWorking] = React.useState(false);
   const [error, setError] = React.useState("");
@@ -82,13 +84,13 @@ const ImageUpload = ({ image, onChange, label = "Upload an image", shape = "squa
       return;
     }
     if (!MIME_TYPES.includes(file.type)) {
-      setError("The image must be a PNG, JPEG, WebP or GIF file");
+      setError(t("The image must be a PNG, JPEG, WebP or GIF file"));
       return;
     }
     setWorking(true);
     resizeImage(file)
       .then((dataUrl) => onChange(dataUrl))
-      .catch(() => setError("The image could not be read, please try another one"))
+      .catch(() => setError(t("The image could not be read, please try another one")))
       .finally(() => setWorking(false));
   };
 
@@ -132,16 +134,18 @@ const ImageUpload = ({ image, onChange, label = "Upload an image", shape = "squa
         <div className="text-sm">
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => inputRef.current && inputRef.current.click()} className={linkClass}>
-              {image ? "Change the image" : label}
+              {image ? t("Change the image") : label}
             </button>
             {image && !working && (
               <button type="button" onClick={() => onChange("")} className={cn(linkClass, "text-subtle")}>
-                Remove
+                {t("Remove")}
               </button>
             )}
           </div>
           <div className="text-xs text-muted">
-            Cropped to a square and resized to {MAX_DIMENSION}×{MAX_DIMENSION}. You can also drop it on the image.
+            {t("Cropped to a square and resized to {size}×{size}. You can also drop it on the image.", {
+              size: MAX_DIMENSION,
+            })}
           </div>
           {error && <div className="mt-1 text-xs text-danger-text">{error}</div>}
         </div>

@@ -1,6 +1,7 @@
 import React from "react";
 import { useLocation, useNavigate, useNavigationType, useParams } from "react-router";
 import { useToast } from "@/ui";
+import { t } from "@/i18n";
 
 import queryString from "query-string";
 import _ from "lodash";
@@ -185,11 +186,11 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
         }, timeoutValue);
       })
       .catch((e) => {
-        let errorMessage = "An error occured";
+        let errorMessage = t("An error occured");
         if (e.response && e.response.data && e.response.data.message) {
           errorMessage = e.response.data.message;
         } else if (e.response && e.response.data && e.response.data.code && e.response.data.code === "not_authorized") {
-          errorMessage = "You are not authorized to access this data";
+          errorMessage = t("You are not authorized to access this data");
         }
 
         setState({
@@ -453,10 +454,10 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
 
   const closeActionForm = async () => {
     const confirmed = await confirmDialog({
-      title: "Cancel the action",
-      message: "Are you sure you want to cancel this action ?",
-      confirmLabel: "Yes, cancel",
-      cancelLabel: "No",
+      title: t("Cancel the action"),
+      message: t("Are you sure you want to cancel this action ?"),
+      confirmLabel: t("Yes, cancel"),
+      cancelLabel: t("No"),
     });
     if (confirmed) {
       setState({
@@ -475,7 +476,12 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
       deleteSelectedItems();
     } else if (code === "export_csv") {
       exportCSVSelectedItems();
-    } else if (await confirmDialog({ title: actionLabel, message: `Are you sure you want to "${actionLabel}" ?` })) {
+    } else if (
+      await confirmDialog({
+        title: actionLabel,
+        message: t("Are you sure you want to \"{action}\" ?", { action: actionLabel }),
+      })
+    ) {
       const ids = state.data.filter((d) => d.isChecked).map((d) => d[modelIdField]);
       initCustomAction(code, ids);
     }
@@ -572,7 +578,7 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
         // Show notification
         toast({
           position: "top",
-          description: "The selected items have been exported",
+          description: t("The selected items have been exported"),
           status: "success",
           duration: 5000,
           isClosable: true,
@@ -600,9 +606,9 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
     }
 
     const confirmed = await confirmDialog({
-      title: "Delete the selected items",
-      message: `Are you sure to delete the selected items (${ids.length}) ?`,
-      confirmLabel: "Delete",
+      title: t("Delete the selected items"),
+      message: t("Are you sure to delete the selected items ({count}) ?", { count: ids.length }),
+      confirmLabel: t("Delete"),
       isDanger: true,
     });
     if (!confirmed) {
@@ -620,7 +626,7 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
         // Show notification
         toast({
           position: "top",
-          description: "The selected items have been successfully deleted",
+          description: t("The selected items have been successfully deleted"),
           status: "success",
           duration: 5000,
           isClosable: true,
@@ -665,7 +671,7 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
     const dataRoot = modelsUtils.getDataRootPath();
     const segments = cacheHelper.getModelSegments(modelSlug) || [];
     return [
-      { code: "all", label: `All ${modelsUtils.getName(modelSlug, "plural")}` },
+      { code: "all", label: t("All {name}", { name: modelsUtils.getName(modelSlug, "plural") }) },
       ...segments.map((segment) => ({ code: segment.code, label: segment.label })),
     ].map((segment) => ({
       ...segment,
@@ -684,7 +690,7 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
         onSearchChange={(e) => setState({ search: e.target.value })}
         onSearchSubmit={(e) => launchSearch(e)}
         onSearchClear={clearSearch}
-        searchPlaceholder={`Search ${modelsUtils.getName(modelSlug, "plural")}…`}
+        searchPlaceholder={t("Search {name}…", { name: modelsUtils.getName(modelSlug, "plural") })}
         filtersCount={filtersCount}
         onOpenFilters={() => setState({ showFilters: true })}
       />

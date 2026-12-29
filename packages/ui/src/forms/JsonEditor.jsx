@@ -5,6 +5,7 @@ import "monaco-editor/language/json/monaco.contribution";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
 import JsonWorker from "monaco-editor/language/json/json.worker?worker";
 import { useTheme } from "@/ui";
+import { t } from "@/i18n";
 
 // Monaco is served by the app (not by a CDN), with the JSON language only.
 // This module is big: FieldEditor loads it when a JSON field is shown
@@ -38,7 +39,7 @@ const JsonEditor = ({ value, onChange }) => {
               onChange(JSON.parse(text));
               setError("");
             } catch (e) {
-              setError("Invalid JSON: the last valid value is kept");
+              setError(t("Invalid JSON: the last valid value is kept"));
             }
           }}
           options={{

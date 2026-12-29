@@ -2,6 +2,7 @@ import React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "./lib/cn";
+import { t } from "../i18n";
 
 export const Dialog = DialogPrimitive.Root;
 
@@ -44,8 +45,8 @@ export const DialogContent = React.forwardRef(
         <InDialogContext.Provider value={true}>{children}</InDialogContext.Provider>
         {showClose && (
           <DialogPrimitive.Close
-            aria-label="Close"
-            className="absolute right-3 top-3 inline-flex size-7 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted hover:bg-fill"
+            aria-label={t("Close")}
+            className="absolute end-3 top-3 inline-flex size-7 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted hover:bg-fill"
           >
             <X className="size-4" />
           </DialogPrimitive.Close>

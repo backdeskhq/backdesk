@@ -1,5 +1,6 @@
 import { Sparkles } from "lucide-react";
 import { Badge } from "@/ui";
+import { t } from "@/i18n";
 
 import LicenseKeyForm from "./LicenseKeyForm";
 import { PRO_FEATURES } from "./upgrade";
@@ -19,15 +20,15 @@ const UpgradeNotice = ({ feature, children }) => {
         </span>
         <div className="min-w-0">
           <h2 className="m-0 flex items-center gap-2 text-sm font-semibold text-foreground">
-            {details.title} <ProBadge />
+            {t(details.title)} <ProBadge />
           </h2>
-          <p className="m-0 mt-1 text-sm leading-5 text-subtle">{details.description}</p>
+          <p className="m-0 mt-1 text-sm leading-5 text-subtle">{t(details.description)}</p>
           {children && <div className="mt-2 text-sm leading-5 text-subtle">{children}</div>}
         </div>
       </div>
       <div className="mt-5 border-0 border-t border-solid border-border pt-5">
         <div className="mb-1.5 text-xs font-medium text-secondary">
-          One-time purchase, no subscription. Paste your license key to unlock it
+          {t("One-time purchase, no subscription. Paste your license key to unlock it")}
         </div>
         <LicenseKeyForm />
       </div>

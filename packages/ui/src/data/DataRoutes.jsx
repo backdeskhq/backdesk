@@ -7,6 +7,7 @@ import cacheHelper from "../helpers/cache";
 import { Database } from "lucide-react";
 import { Page, PageHeader } from "../layout/PageHeader";
 import { EmptyState } from "../layout/EmptyState";
+import { t } from "@/i18n";
 
 // The models list and their segments are in the app shell sidebar (src/shell/Sidebar.jsx)
 const DataRoutes = ({ currentUser }) => {
@@ -29,11 +30,13 @@ const DataRoutes = ({ currentUser }) => {
     // No visible model: explain why instead of an empty page
     return (
       <Page>
-        <PageHeader crumbs={[{ label: "Data" }]} />
+        <PageHeader crumbs={[{ label: t("Data") }]} />
         <EmptyState
           icon={Database}
-          title="No model available"
-          description="No model is declared yet, or your role does not give access to any of them. Check the models passed to the package, or ask an admin to give your role access."
+          title={t("No model available")}
+          description={t(
+            "No model is declared yet, or your role does not give access to any of them. Check the models passed to the package, or ask an admin to give your role access."
+          )}
         />
       </Page>
     );

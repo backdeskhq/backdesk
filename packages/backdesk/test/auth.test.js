@@ -25,7 +25,8 @@ describe('configuration: `users`, `roles`, `auth`', () => {
       login_url: null,
       logout_url: null,
       license_required: null,
-      app: { name: 'Acme admin', thumbnail: null }
+      app: { name: 'Acme admin', thumbnail: null },
+      locale: null
     });
 
     expect((await request(app).get('/admin/api/app/bootstrap')).status).toBe(401);

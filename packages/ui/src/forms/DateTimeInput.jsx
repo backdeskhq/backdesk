@@ -2,10 +2,12 @@ import React from "react";
 import moment from "moment";
 import { CalendarDays, X } from "lucide-react";
 import { Button, Calendar, Input, Popover, PopoverContent, PopoverTrigger, cn } from "@/ui";
+import { t } from "@/i18n";
 
 // Date (and time) picker: a field that opens a calendar, with the time under it
 // value: Date, moment, ISO string or null; onChange receives a moment (or null when emptied)
-const formats = { datetime: "DD MMM YYYY, HH:mm", date: "DD MMM YYYY" };
+// Shown in the language of the interface ("04 Sep 2026, 20:30", "4 sept. 2026, 20:30"): the format
+// itself is a translated text
 
 const DateTimeInput = ({
   value,
@@ -92,16 +94,16 @@ const DateTimeInput = ({
             autoFocus={autoFocus}
             aria-required={required || undefined}
             className={cn(
-              "flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded border border-solid border-border-strong bg-background px-2.5 text-left font-sans text-sm text-foreground outline-none transition-shadow focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/15 disabled:cursor-not-allowed disabled:bg-sidebar disabled:text-muted data-[state=open]:border-primary data-[state=open]:ring-[3px] data-[state=open]:ring-primary/15",
-              clearable && "pr-7"
+              "flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded border border-solid border-border-strong bg-background px-2.5 text-start font-sans text-sm text-foreground outline-none transition-shadow focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/15 disabled:cursor-not-allowed disabled:bg-sidebar disabled:text-muted data-[state=open]:border-primary data-[state=open]:ring-[3px] data-[state=open]:ring-primary/15",
+              clearable && "pe-7"
             )}
             {...props}
           >
             <CalendarDays className="size-3.5 shrink-0 text-muted" aria-hidden="true" />
             <span className={cn("min-w-0 flex-1 truncate tabular-nums", !current && "text-muted")}>
               {current
-                ? current.format(withTime ? formats.datetime : formats.date)
-                : placeholder || (withTime ? "Pick a date and time" : "Pick a date")}
+                ? current.format(withTime ? t("DD MMM YYYY, HH:mm") : t("DD MMM YYYY"))
+                : placeholder || (withTime ? t("Pick a date and time") : t("Pick a date"))}
             </span>
           </button>
         </PopoverTrigger>
@@ -122,7 +124,7 @@ const DateTimeInput = ({
           />
           {withTime && (
             <label className="mt-2 flex items-center justify-between gap-2 border-0 border-t border-solid border-border px-1 pt-2">
-              <span className="text-sm text-secondary">Time</span>
+              <span className="text-sm text-secondary">{t("Time")}</span>
               <Input
                 type="time"
                 size="sm"
@@ -140,11 +142,11 @@ const DateTimeInput = ({
           )}
           <div className="mt-2 flex items-center justify-between gap-2 border-0 border-t border-solid border-border px-0.5 pt-2">
             <Button variant="ghost" size="sm" onClick={setNow}>
-              {withTime ? "Now" : "Today"}
+              {withTime ? t("Now") : t("Today")}
             </Button>
             {!required && current && (
               <Button variant="ghost" size="sm" onClick={clear}>
-                Clear
+                {t("Clear")}
               </Button>
             )}
           </div>
@@ -153,9 +155,9 @@ const DateTimeInput = ({
       {clearable && (
         <button
           type="button"
-          aria-label="Clear the date"
+          aria-label={t("Clear the date")}
           onClick={() => onChange(null)}
-          className="absolute right-1.5 top-1/2 inline-flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded border-0 bg-background p-0 text-muted opacity-0 hover:bg-fill hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+          className="absolute end-1.5 top-1/2 inline-flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded border-0 bg-background p-0 text-muted opacity-0 hover:bg-fill hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
         >
           <X className="size-3" aria-hidden="true" />
         </button>

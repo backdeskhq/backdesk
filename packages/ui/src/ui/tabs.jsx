@@ -1,8 +1,10 @@
 import React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cn } from "./lib/cn";
+import { getDirection } from "../i18n";
 
-export const Tabs = TabsPrimitive.Root;
+// The tabs follow the direction of the language (they would stay left-to-right on their own)
+export const Tabs = (props) => <TabsPrimitive.Root dir={getDirection()} {...props} />;
 
 // Underlined tabs (item page: Details, Overview, Relations)
 export const TabsList = React.forwardRef(({ className, ...props }, ref) => (

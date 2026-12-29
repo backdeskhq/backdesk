@@ -18,6 +18,7 @@ import { Doughnut, Bar, Line } from "react-chartjs-2";
 import { SegmentButton, cn, tokenColor, useTheme } from "@/ui";
 
 import api from "../helpers/api";
+import { getLocale, t, tn, msg } from "../i18n";
 import modelsUtils from "../helpers/models";
 import utils from "../helpers/utils";
 import currencies from "../helpers/currencies";
@@ -75,10 +76,10 @@ Object.assign(ChartJS.defaults.plugins.tooltip, {
 });
 
 const timeframeOptions = [
-  { code: "day", label: "Day" },
-  { code: "week", label: "Week" },
-  { code: "month", label: "Month" },
-  { code: "year", label: "Year" },
+  { code: "day", label: msg("Day") },
+  { code: "week", label: msg("Week") },
+  { code: "month", label: msg("Month") },
+  { code: "year", label: msg("Year") },
 ];
 
 const hexToRgba = (hex, alpha) => {
@@ -91,7 +92,7 @@ const hexToRgba = (hex, alpha) => {
 const getChartCurrencyField = (chart) => chart.chart_currency || null;
 
 const compactNumber = (value) =>
-  new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  new Intl.NumberFormat(getLocale(), { notation: "compact", maximumFractionDigits: 1 }).format(value);
 
 // A value of the chart: with its currency when the field is shown as one (amounts from 1,000 rounded to the unit),
 // compact for the axes ("40K $")
@@ -133,7 +134,7 @@ const ChartSkeleton = ({ type }) => {
         {rankingWidths.map((width) => (
           <div key={width} className="flex items-center gap-3">
             <div className="h-2.5 rounded-sm bg-fill" style={{ width: `${width * 0.55}%` }} />
-            <div className="ml-auto h-2.5 w-10 rounded-sm bg-fill" />
+            <div className="ms-auto h-2.5 w-10 rounded-sm bg-fill" />
           </div>
         ))}
       </div>
@@ -196,7 +197,7 @@ const Chart = (props) => {
         setState((prev) => ({
           ...prev,
           loading: false,
-          error: chart ? null : "Invalid response",
+          error: chart ? null : t("Invalid response"),
           chart: chart || prev.chart,
         }));
       })
@@ -208,7 +209,7 @@ const Chart = (props) => {
         setState((prev) => ({
           ...prev,
           loading: false,
-          error: utils.getErrorMessage(e, "Unable to load this chart"),
+          error: utils.getErrorMessage(e, t("Unable to load this chart")),
         }));
       });
   };
@@ -359,7 +360,7 @@ const Chart = (props) => {
 
   const showSeries = (type) => {
     if (!isValidSeries()) {
-      return <ErrorMessage message="Invalid data format" />;
+      return <ErrorMessage message={t("Invalid data format")} />;
     }
     const ChartType = type === "line" ? Line : Bar;
     return (
@@ -431,7 +432,9 @@ const Chart = (props) => {
         >
           <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(percent, 100)}%` }} />
         </div>
-        <div className="mt-1.5 text-xs tabular-nums text-muted">{Math.round(percent)}% of the objective</div>
+        <div className="mt-1.5 text-xs tabular-nums text-muted">
+          {t("{percent}% of the objective", { percent: Math.round(percent) })}
+        </div>
       </div>
     );
   };
@@ -506,7 +509,7 @@ const Chart = (props) => {
     ) {
       return (
         <Centered>
-          <div className="text-xs text-muted">No data to show</div>
+          <div className="text-xs text-muted">{t("No data to show")}</div>
         </Centered>
       );
     } else if (type === "pie") {
@@ -533,14 +536,14 @@ const Chart = (props) => {
         {refreshSeconds > 0 && (
           <span
             className="flex shrink-0 items-center gap-1 text-2xs font-medium uppercase tracking-wide text-muted"
-            title={`Updated every ${refreshSeconds} seconds`}
+            title={tn("Updated every {count} second", "Updated every {count} seconds", refreshSeconds)}
           >
             <span className="size-1.5 animate-pulse rounded-full bg-success" aria-hidden="true" />
-            Live
+            {t("Live")}
           </span>
         )}
         {showTimeframeSelector() && (
-          <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="Timeframe">
+          <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label={t("Timeframe")}>
             {timeframeOptions.map((timeframe) => (
               <SegmentButton
                 key={timeframe.code}
@@ -549,7 +552,7 @@ const Chart = (props) => {
                 onMouseDown={(e) => e.stopPropagation()}
                 className="h-[22px] px-2 text-xs"
               >
-                {timeframe.label}
+                {t(timeframe.label)}
               </SegmentButton>
             ))}
           </div>

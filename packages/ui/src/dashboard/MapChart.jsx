@@ -4,6 +4,7 @@ import { scaleLinear } from "d3-scale";
 import maxBy from "lodash/maxBy";
 
 import zones from "../helpers/map-data";
+import { t } from "@/i18n";
 
 // Colors from the design tokens (inline styles: the SVG attributes do not read the CSS variables)
 const land = { fill: "rgb(var(--am-active))", stroke: "rgb(var(--am-background))", outline: "none" };
@@ -27,7 +28,7 @@ const MapChart = ({ chart, data, parentRef }) => {
 
   // Check if zone exists
   if (!zones[chart.chart_map_zone]) {
-    return "error";
+    return t("error");
   }
 
   const currentZone = zones[chart.chart_map_zone];

@@ -1,6 +1,7 @@
 import React from "react";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
 import { cn } from "./lib/cn";
+import { t } from "../i18n";
 
 // Notifications of the app, stacked at the bottom right
 // toast.success("Saved") / toast.error("…") / toast({ title, description, status, duration })
@@ -64,7 +65,7 @@ export const Toaster = () => {
 
   return (
     <div
-      className="pointer-events-none fixed bottom-4 right-4 z-[2000] flex w-[360px] max-w-[calc(100%-32px)] flex-col gap-2 max-sm:left-4 max-sm:w-auto"
+      className="pointer-events-none fixed bottom-4 end-4 z-[2000] flex w-[360px] max-w-[calc(100%-32px)] flex-col gap-2 max-sm:start-4 max-sm:w-auto"
       aria-live="polite"
     >
       {list.map((item) => {
@@ -73,16 +74,16 @@ export const Toaster = () => {
           <div
             key={item.id}
             role={item.status === "error" ? "alert" : "status"}
-            className="pointer-events-auto flex animate-pop-in items-start gap-2.5 rounded-lg border border-solid border-border-strong bg-background py-2.5 pl-3 pr-2 shadow-popover"
+            className="pointer-events-auto flex animate-pop-in items-start gap-2.5 rounded-lg border border-solid border-border-strong bg-background py-2.5 ps-3 pe-2 shadow-popover"
           >
             <IconComp className={cn("mt-0.5 size-4 shrink-0", className)} aria-hidden="true" />
-            <div className="min-w-0 flex-1 text-sm text-foreground [overflow-wrap:anywhere] [&_li]:ml-4 [&_ul]:m-0 [&_ul]:p-0">
+            <div className="min-w-0 flex-1 text-sm text-foreground [overflow-wrap:anywhere] [&_li]:ms-4 [&_ul]:m-0 [&_ul]:p-0">
               {item.title && <div className="font-medium">{item.title}</div>}
               {item.description && <div className={cn(item.title && "text-muted")}>{item.description}</div>}
             </div>
             <button
               type="button"
-              aria-label="Dismiss"
+              aria-label={t("Dismiss")}
               onClick={() => dismiss(item.id)}
               className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-muted hover:bg-fill hover:text-foreground"
             >

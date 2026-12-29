@@ -11,6 +11,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/ui";
 import { Page, PageHeader } from "../layout/PageHeader";
 import { appHref } from "../helpers/runtime";
+import { t } from "@/i18n";
 
 // List page of a model: header (creation) and its list
 const ModelListPage = () => {
@@ -41,14 +42,14 @@ const ModelListPage = () => {
 
   React.useEffect(() => {
     const modelName = utils.capitalizeFirstLetter(modelsUtils.getName(modelSlug, "plural"));
-    document.title = `${app.name} › Data › ${modelName}`;
+    document.title = `${app.name} › ${t("Data")} › ${modelName}`;
   }, [modelSlug, location.search, segment]);
 
   if (!isValidModel) {
     return null;
   }
 
-  const crumbs = [{ label: "Data" }, { label: cacheHelper.getModelHumanName(modelSlug) }];
+  const crumbs = [{ label: t("Data") }, { label: cacheHelper.getModelHumanName(modelSlug) }];
 
   if (readyModel !== modelSlug) {
     return (
@@ -67,7 +68,7 @@ const ModelListPage = () => {
         {/* Creation button */}
         {modelUI.can_create === true && (
           <Button variant="primary" onClick={() => setModal("new")}>
-            <Plus /> New {singularName}
+            <Plus /> {t("New {name}", { name: singularName })}
           </Button>
         )}
       </PageHeader>

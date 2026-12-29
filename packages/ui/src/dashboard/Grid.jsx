@@ -13,6 +13,7 @@ import SubGrid from "./SubGrid";
 import useElementWidth from "./useElementWidth";
 import { WidgetCard, WidgetHeader } from "./Widget";
 import { appHref } from "../helpers/runtime";
+import { t } from "@/i18n";
 
 // Grid of widgets of a dashboard (targetType "dashboard") or of the overview page of a model ("model_overview").
 // Read only: the blocks and their position are declared in the code of the server (`dashboards` option, and
@@ -70,7 +71,7 @@ const DatalistWidget = ({ block, recordId }) => {
             }}
             className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-primary-hover no-underline hover:underline"
           >
-            View all <ArrowUpRight className="size-3" aria-hidden="true" />
+            {t("View all")} <ArrowUpRight className="size-3" aria-hidden="true" />
           </a>
         )}
       </WidgetHeader>
@@ -127,7 +128,7 @@ const Grid = (props) => {
       <div
         className="grid w-full grid-cols-1 gap-4 self-start p-5 sm:grid-cols-3"
         aria-busy="true"
-        aria-label="Loading"
+        aria-label={t("Loading")}
       >
         {[0, 1, 2].map((key) => (
           <div
@@ -147,11 +148,15 @@ const Grid = (props) => {
       <EmptyState
         className="w-full"
         icon={isOverview ? PanelsTopLeft : LayoutDashboard}
-        title={isOverview ? "No overview page" : "This dashboard is empty"}
+        title={isOverview ? t("No overview page") : t("This dashboard is empty")}
         description={
           isOverview
-            ? "The overview of a model (key fields, charts and lists) is declared in the code of your server, in the “modelSettings” option."
-            : "The charts and lists of a dashboard are declared in the code of your server, in the “dashboards” option."
+            ? t(
+                "The overview of a model (key fields, charts and lists) is declared in the code of your server, in the “modelSettings” option."
+              )
+            : t(
+                "The charts and lists of a dashboard are declared in the code of your server, in the “dashboards” option."
+              )
         }
       />
     );

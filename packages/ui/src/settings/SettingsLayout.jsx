@@ -1,5 +1,6 @@
 import { MoreHorizontal } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, cn } from "@/ui";
+import { t } from "@/i18n";
 
 // Layout of the settings pages: centered column, title, description and actions, then sections
 
@@ -45,13 +46,13 @@ export const SettingsTable = ({ columns, children, empty }) => (
   <div className="overflow-x-auto rounded-lg border border-solid border-border">
     <table className="w-full min-w-[560px] border-collapse text-sm">
       <thead>
-        <tr className="h-[34px] bg-sidebar text-left text-xs text-muted">
+        <tr className="h-[34px] bg-sidebar text-start text-xs text-muted">
           {columns.map((column, key) => (
             <th
               key={key}
               scope="col"
               className={cn(
-                "border-0 border-b border-solid border-border px-3 py-0 align-middle font-medium first:pl-4 last:pr-4",
+                "border-0 border-b border-solid border-border px-3 py-0 align-middle font-medium first:ps-4 last:pe-4",
                 column.className
               )}
             >
@@ -79,18 +80,18 @@ export const SettingsRow = ({ children, onClick }) => (
 );
 
 export const SettingsCell = ({ className, children, ...props }) => (
-  <td className={cn("px-3 py-0 align-middle first:pl-4 last:pr-4", className)} {...props}>
+  <td className={cn("px-3 py-0 align-middle first:ps-4 last:pe-4", className)} {...props}>
     {children}
   </td>
 );
 
 // "…" menu of a row. items: [{ label, icon, onSelect, danger }]
-export const RowMenu = ({ items, label = "Actions" }) => (
+export const RowMenu = ({ items, label }) => (
   <DropdownMenu>
     <DropdownMenuTrigger asChild>
       <button
         type="button"
-        aria-label={label}
+        aria-label={label || t("Actions")}
         onClick={(e) => e.stopPropagation()}
         className="inline-flex size-7 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-muted hover:bg-fill hover:text-foreground data-[state=open]:bg-fill"
       >
@@ -113,7 +114,7 @@ export const RowMenu = ({ items, label = "Actions" }) => (
 
 // Loading placeholder of a settings page
 export const SettingsSkeleton = ({ rows = 3 }) => (
-  <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading">
+  <div className="flex flex-col gap-3" aria-busy="true" aria-label={t("Loading")}>
     {Array.from({ length: rows }).map((_, key) => (
       <div key={key} className="h-11 animate-pulse rounded-md bg-fill" />
     ))}

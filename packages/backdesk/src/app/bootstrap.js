@@ -2,6 +2,7 @@
 // Replaces the legacy trio `GET /api/current_user` + `GET /api/projects/:id` +
 // `POST /api/projects/:id/ui_config` and the core's `GET /config`.
 const license = require('../license');
+const locales = require('../locales');
 const dataPerm = require('../data/perm');
 const { effectiveSettings } = require('./declared');
 
@@ -101,6 +102,9 @@ module.exports = ({ conf, state, api, auth }) => {
       },
       role: perms.role,
       role_name: perms.role_name,
+      // Language of the interface: the one the user chose in their account, and the one of the
+      // `locale` option. Both can be null: the UI then follows the browser.
+      locale: { user: locales.isLocale(user.locale) ? user.locale : null, default: conf.locale },
       // How this user confirms who they are before a masked value is revealed (`access: 'reveal'`):
       // 'password', 'code', or null when they cannot (not an admin, or nothing to ask them)
       confirm_with: perms.is_admin ? auth.confirmationMethod(user) : null,

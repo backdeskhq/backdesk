@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router";
 import { cn } from "@/ui";
 import { appHref } from "../helpers/runtime";
+import { t } from "@/i18n";
 
 // Breadcrumb link: client side navigation, cmd/ctrl click still opens a new tab
 const CrumbLink = ({ to, children }) => {
@@ -32,11 +33,11 @@ export const PageHeader = ({ crumbs = [], children, className }) => {
   return (
     <header
       className={cn(
-        "flex h-12 shrink-0 items-center gap-2 border-0 border-b border-solid border-border bg-background px-5 max-lg:pl-14",
+        "flex h-12 shrink-0 items-center gap-2 border-0 border-b border-solid border-border bg-background px-5 max-lg:ps-14",
         className
       )}
     >
-      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2">
+      <nav aria-label={t("Breadcrumb")} className="flex min-w-0 items-center gap-2">
         {parents.map((crumb, index) => (
           <span key={index} className="flex min-w-0 shrink items-center gap-2 max-md:hidden">
             {crumb.to ? (

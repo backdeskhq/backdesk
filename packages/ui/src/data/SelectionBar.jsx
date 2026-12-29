@@ -1,5 +1,6 @@
 import { ChevronDown, Download, Loader2, Trash2, X } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, cn } from "@/ui";
+import { t } from "@/i18n";
 
 const barButton =
   "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[5px] border-0 bg-transparent px-2.5 font-sans text-sm text-[#E4E4EA] hover:bg-white/10 disabled:cursor-default disabled:opacity-50 [&_svg]:size-3.5";
@@ -18,24 +19,24 @@ const SelectionBar = ({ count, itemName, actions = [], loading, onClear }) => {
     <div className="pointer-events-none absolute inset-x-0 bottom-14 z-30 flex justify-center px-4">
       <div
         role="toolbar"
-        aria-label="Selected items"
-        className="pointer-events-auto flex h-10 animate-pop-in items-center gap-1 rounded-lg bg-inverse py-0 pl-3.5 pr-1.5 text-inverse-foreground shadow-bar"
+        aria-label={t("Selected items")}
+        className="pointer-events-auto flex h-10 animate-pop-in items-center gap-1 rounded-lg bg-inverse py-0 ps-3.5 pe-1.5 text-inverse-foreground shadow-bar"
       >
-        <span className="pr-2 font-medium">
-          {count} {itemName} selected
-        </span>
+        <span className="pe-2 font-medium">{t("{count} {name} selected", { count, name: itemName })}</span>
         <span aria-hidden="true" className="h-5 w-px bg-white/15" />
-        {loading && <Loader2 className="mx-2 size-4 animate-spin text-[#B4B4BE]" aria-label="Loading the actions" />}
+        {loading && (
+          <Loader2 className="mx-2 size-4 animate-spin text-[#B4B4BE]" aria-label={t("Loading the actions")} />
+        )}
         {exportAction && (
           <button type="button" className={barButton} onClick={exportAction.action} disabled={loading}>
-            <Download /> Export CSV
+            <Download /> {t("Export CSV")}
           </button>
         )}
         {otherActions.length > 0 && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button type="button" className={barButton} disabled={loading}>
-                Actions <ChevronDown />
+                {t("Actions")} <ChevronDown />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent side="top" align="center" sideOffset={8}>
@@ -54,12 +55,12 @@ const SelectionBar = ({ count, itemName, actions = [], loading, onClear }) => {
             onClick={deleteAction.action}
             disabled={loading}
           >
-            <Trash2 /> Delete
+            <Trash2 /> {t("Delete")}
           </button>
         )}
         <button
           type="button"
-          aria-label="Clear the selection"
+          aria-label={t("Clear the selection")}
           className={cn(barButton, "px-1.5 text-[#B4B4BE]")}
           onClick={onClear}
         >

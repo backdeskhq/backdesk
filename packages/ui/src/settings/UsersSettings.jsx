@@ -1,5 +1,6 @@
 import React from "react";
 import { Avatar, Badge, StatusDot, toast, userDisplayName } from "@/ui";
+import { t, tx } from "@/i18n";
 
 import api from "../helpers/api";
 import cacheHelper from "../helpers/cache";
@@ -12,16 +13,16 @@ import { SettingsCell, SettingsPage, SettingsRow, SettingsSkeleton, SettingsTabl
 // A user of the `users` option without password nor usable email code cannot sign in
 const statusOf = (user) => {
   if (!user.is_active) {
-    return { label: "Cannot sign in", tone: "danger" };
+    return { label: t("Cannot sign in"), tone: "danger" };
   }
-  return { label: "Active", tone: "success" };
+  return { label: t("Active"), tone: "success" };
 };
 
 const roleLabelOf = (user) => {
   if (user.role === "admin") {
-    return "Admin";
+    return t("Admin");
   }
-  return user.role_name || "Member";
+  return user.role_name || t("Member");
 };
 
 // How a user of the `users` option signs in
@@ -29,10 +30,10 @@ const methodsLabelOf = (user) => {
   const methods = user.methods || {};
   const labels = [];
   if (methods.password) {
-    labels.push("Password");
+    labels.push(t("Password"));
   }
   if (methods.email_code) {
-    labels.push("Email code");
+    labels.push(t("Email code"));
   }
   if (methods.sso) {
     labels.push("SSO");
@@ -56,24 +57,25 @@ const UsersSettings = () => {
 
   const fromConfig = !data || data.managed_by === "config";
 
-  const columns = [{ label: "Name" }, { label: "Role" }];
+  const columns = [{ label: t("Name") }, { label: t("Role") }];
   if (fromConfig) {
-    columns.push({ label: "Sign-in" });
+    columns.push({ label: t("Sign-in") });
   }
-  columns.push({ label: "Status" });
+  columns.push({ label: t("Status") });
 
   return (
     <SettingsPage
-      title="Users"
+      title={t("Users")}
       description={
-        fromConfig ? (
-          <>
-            People who can open {app.name}. The list is the <code>users</code> option of your server: change it in
-            your code and deploy, it is the same in every environment.
-          </>
-        ) : (
-          `People who can open ${app.name}. They sign in through your application, which also gives them their role. They appear here the first time they come.`
-        )
+        fromConfig
+          ? tx(
+              "People who can open {app}. The list is the {option} option of your server: change it in your code and deploy, it is the same in every environment.",
+              { app: app.name, option: <code>users</code> }
+            )
+          : t(
+              "People who can open {app}. They sign in through your application, which also gives them their role. They appear here the first time they come.",
+              { app: app.name }
+            )
       }
     >
       {!data ? (
@@ -91,7 +93,7 @@ const UsersSettings = () => {
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 truncate text-sm font-medium text-foreground">
                           <span className="truncate">{userDisplayName(user)}</span>
-                          {user._id === currentUser._id && <Badge>You</Badge>}
+                          {user._id === currentUser._id && <Badge>{t("You")}</Badge>}
                         </div>
                         <div className="truncate text-xs text-muted">{user.email}</div>
                       </div>

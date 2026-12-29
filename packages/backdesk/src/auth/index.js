@@ -12,6 +12,7 @@ const authConfig = require('./config');
 const perms = require('../app/perms');
 const license = require('../license');
 const brand = require('../brand');
+const locales = require('../locales');
 const { randomToken, sha256, hmac, safeEqual, nowIso, str, isEmail, isImageSource } = require('../utils');
 
 const SESSION_TTL = cookies.SESSION_MAX_AGE * 1000;
@@ -368,15 +369,19 @@ module.exports = ({ conf, store, state }) => {
     }
   };
 
+  // Written in the language of the account, else in the one of the `locale` option, else in English
   const buildLoginCodeMail = async (to, code) => {
     const app = await state.getApp();
     const appName = app.name || brand.name;
-    const intro = `Your sign-in code for ${appName}:`;
-    const outro = 'It is valid for 10 minutes. If you did not ask for it, you can ignore this email.';
+    const user = await findUserByEmail(to);
+    const locale = (user && locales.isLocale(user.locale) ? user.locale : null) || conf.locale || 'en';
+    const intro = locales.mailText(locale, 'login_code_intro', { app: appName });
+    const outro = locales.mailText(locale, 'login_code_outro');
     return {
       type: 'login_code',
       to,
-      subject: `${code} is your ${appName} sign-in code`,
+      locale,
+      subject: locales.mailText(locale, 'login_code_subject', { code, app: appName }),
       code,
       text: `${intro}\n\n${code}\n\n${outro}\n`,
       html: `<p>${escapeHtml(intro)}</p><p style="font-size:24px;letter-spacing:4px"><strong>${escapeHtml(code)}</strong></p><p>${escapeHtml(outro)}</p>`

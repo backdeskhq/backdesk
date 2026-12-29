@@ -7,6 +7,7 @@ import cacheHelper from "../helpers/cache";
 import modelsUtils from "../helpers/models";
 import utils from "../helpers/utils";
 import { FormRow, Modal, ModalError, Spacer } from "./Modal";
+import { t, tx } from "@/i18n";
 
 // Asks the person signed in to confirm who they are, then gives the value of a masked field of one
 // record (fields declared `access: 'reveal'`). method: "password", or "code" (a sign-in code sent by
@@ -57,17 +58,17 @@ const RevealModal = ({ modelSlug, itemId, field, method, onReveal, closeFn }) =>
 
   return (
     <Modal
-      title={`Reveal ${label}`}
-      description="The value is shown to you only, and this is written in the audit trail."
+      title={t("Reveal {field}", { field: label })}
+      description={t("The value is shown to you only, and this is written in the audit trail.")}
       onClose={closeFn}
       onSubmit={submit}
       footer={
         <>
           <Spacer />
-          <Button onClick={closeFn}>Cancel</Button>
+          <Button onClick={closeFn}>{t("Cancel")}</Button>
           <Button type="submit" variant="primary" disabled={loading || (!waitingForCode && !answer)}>
             {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
-            {waitingForCode ? "Email me a code" : "Reveal"}
+            {waitingForCode ? t("Email me a code") : t("Reveal")}
           </Button>
         </>
       }
@@ -75,11 +76,13 @@ const RevealModal = ({ modelSlug, itemId, field, method, onReveal, closeFn }) =>
       <ModalError>{error}</ModalError>
       {waitingForCode ? (
         <p className="m-0 text-sm text-secondary">
-          To confirm it is you, we send a code to <span className="font-medium text-foreground">{user.email}</span>.
+          {tx("To confirm it is you, we send a code to {email}.", {
+            email: <span className="font-medium text-foreground">{user.email}</span>,
+          })}
         </p>
       ) : (
         <FormRow
-          label={method === "code" ? "Code received by email" : "Your password"}
+          label={method === "code" ? t("Code received by email") : t("Your password")}
           htmlFor="reveal-confirmation"
         >
           <Input

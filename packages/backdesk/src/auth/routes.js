@@ -45,7 +45,9 @@ module.exports = ({ conf, store, state, auth, middleware }) => {
       sso: (await ssoEnabled()) ? sso.list() : [],
       // 'roles' when the visitor is known but their custom role needs the Pro license
       license_required: !resolved.user && resolved.gate ? resolved.gate.feature : null,
-      app: { name: app.name, thumbnail: app.thumbnail }
+      app: { name: app.name, thumbnail: app.thumbnail },
+      // Language of the sign-in page: the `locale` option, or null to follow the browser
+      locale: conf.locale
     });
   }));
 

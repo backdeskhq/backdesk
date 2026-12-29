@@ -9,6 +9,7 @@ import ActivityItem, { userName } from "./ActivityItem";
 import Composer from "./Composer";
 import Reactions from "./Reactions";
 import MessageMenu, { isAuthor } from "./MessageMenu";
+import { t, tn } from "@/i18n";
 
 // Side panel of a conversation: the activity, its replies and a reply box
 // Opened with feedState.setSelectedActivityId(id) from the feed and from the activity column of the item page
@@ -37,15 +38,15 @@ const ThreadPanel = ({ currentUser }) => {
       <div className="fixed inset-0 z-[44] animate-fade-in bg-overlay/20" onClick={close} aria-hidden="true" />
       <aside
         role="dialog"
-        aria-label="Conversation"
-        className="fixed bottom-0 right-0 top-0 z-[45] flex w-[440px] max-w-full animate-fade-in flex-col border-0 border-l border-solid border-border bg-background shadow-dialog"
+        aria-label={t("Conversation")}
+        className="fixed bottom-0 end-0 top-0 z-[45] flex w-[440px] max-w-full animate-fade-in flex-col border-0 border-s border-solid border-border bg-background shadow-dialog"
       >
         <div className="flex h-12 shrink-0 items-center justify-between border-0 border-b border-solid border-border px-4">
           <h2 className="m-0 text-sm font-semibold text-foreground">
-            {activity.type === "thread" ? "Conversation" : "Activity"}
+            {activity.type === "thread" ? t("Conversation") : t("Activity")}
           </h2>
-          <Tooltip label="Close (Esc)">
-            <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={close}>
+          <Tooltip label={t("Close (Esc)")}>
+            <Button variant="ghost" size="icon-sm" aria-label={t("Close")} onClick={close}>
               <X aria-hidden="true" />
             </Button>
           </Tooltip>
@@ -62,13 +63,13 @@ const ThreadPanel = ({ currentUser }) => {
 
           <div className="mb-3 mt-6 flex items-center gap-2">
             <h3 className="m-0 text-xs font-medium text-muted">
-              {comments.length > 0 ? `${comments.length} ${comments.length > 1 ? "replies" : "reply"}` : "Replies"}
+              {comments.length > 0 ? tn("{count} reply", "{count} replies", comments.length) : t("Replies")}
             </h3>
             <div className="h-px flex-1 bg-border" />
           </div>
 
           {comments.length === 0 ? (
-            <div className="py-4 text-sm text-muted">No reply yet. Be the first to answer.</div>
+            <div className="py-4 text-sm text-muted">{t("No reply yet. Be the first to answer.")}</div>
           ) : (
             <ol className="m-0 flex list-none flex-col gap-4 p-0">
               {comments.map((comment) => {
@@ -79,7 +80,7 @@ const ThreadPanel = ({ currentUser }) => {
                     {isAuthor(comment.user_id, currentUser) && (
                       <MessageMenu
                         onDelete={() => feedState.deleteComment(activity._id, comment._id)}
-                        className="absolute -top-0.5 right-0"
+                        className="absolute -top-0.5 end-0"
                       />
                     )}
                     <Avatar name={name} size="sm" tone="neutral" className="mt-px" />
@@ -87,7 +88,7 @@ const ThreadPanel = ({ currentUser }) => {
                       <div className="text-xs leading-[22px] text-muted">
                         <span className="font-medium text-foreground">{name}</span>
                         <span aria-hidden="true"> · </span>
-                        <Tooltip label={date.format("DD MMM YYYY, HH:mm")}>
+                        <Tooltip label={date.format(t("DD MMM YYYY, HH:mm"))}>
                           <time dateTime={date.toISOString()}>{date.fromNow()}</time>
                         </Tooltip>
                       </div>
@@ -114,8 +115,8 @@ const ThreadPanel = ({ currentUser }) => {
         </div>
         <Composer
           className="shrink-0 border-0 border-t border-solid border-border p-4"
-          placeholder="Reply, @ to mention…"
-          submitLabel="Reply"
+          placeholder={t("Reply, @ to mention…")}
+          submitLabel={t("Reply")}
           onSubmit={(comment) =>
             feedState.sendComment(activity._id, { user_id: currentUser && currentUser._id, comment })
           }

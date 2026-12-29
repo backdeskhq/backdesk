@@ -8,6 +8,7 @@ import modelsUtils from "../helpers/models";
 import FieldValue from "./FieldValue";
 import { EmptyState } from "../layout/EmptyState";
 import { appHref } from "../helpers/runtime";
+import { t } from "@/i18n";
 
 // Table of a data list
 
@@ -28,7 +29,7 @@ const ActionElement = ({ action, execAction, executingAction, ongoingCustomActio
 };
 
 const headCell =
-  "h-8 whitespace-nowrap border-0 border-b border-solid border-border bg-background px-3 py-0 text-left align-middle text-xs font-medium text-muted";
+  "h-8 whitespace-nowrap border-0 border-b border-solid border-border bg-background px-3 py-0 text-start align-middle text-xs font-medium text-muted";
 const bodyCell =
   "h-9 max-w-[320px] truncate whitespace-nowrap border-0 border-b border-solid border-fill px-3 align-middle";
 
@@ -41,7 +42,7 @@ const DataTable = (props) => {
   const selectedCount = props.getSelectedCount() || 0;
   // Without the checkboxes (dashboard widget), the first column takes their left padding
   const selectable = props.selectable !== false;
-  const edgeCell = (key) => cn(key === 0 && !selectable && "pl-5", key === columns.length - 1 && "pr-5");
+  const edgeCell = (key) => cn(key === 0 && !selectable && "ps-5", key === columns.length - 1 && "pe-5");
 
   const getColumnLabel = ({ type, name }) => {
     if (type === "action") {
@@ -95,8 +96,12 @@ const DataTable = (props) => {
   if (!props.loading && !hasData) {
     if (props.search) {
       return (
-        <EmptyState icon={SearchX} title="No match for your search" description={`Nothing found for “${props.search}”`}>
-          {props.hasFilters && props.resetFilters && <Button onClick={props.resetFilters}>Reset filters</Button>}
+        <EmptyState
+          icon={SearchX}
+          title={t("No match for your search")}
+          description={t("Nothing found for “{search}”", { search: props.search })}
+        >
+          {props.hasFilters && props.resetFilters && <Button onClick={props.resetFilters}>{t("Reset filters")}</Button>}
         </EmptyState>
       );
     }
@@ -104,14 +109,16 @@ const DataTable = (props) => {
       return (
         <EmptyState
           icon={FilterX}
-          title="No results match your filters"
-          description="Try to change or remove some filters."
+          title={t("No results match your filters")}
+          description={t("Try to change or remove some filters.")}
         >
-          {props.resetFilters && <Button onClick={props.resetFilters}>Reset filters</Button>}
+          {props.resetFilters && <Button onClick={props.resetFilters}>{t("Reset filters")}</Button>}
         </EmptyState>
       );
     }
-    return <EmptyState icon={Inbox} title="No data yet" description="This model does not have any item yet." />;
+    return (
+      <EmptyState icon={Inbox} title={t("No data yet")} description={t("This model does not have any item yet.")} />
+    );
   }
 
   const masterChecked =
@@ -126,10 +133,10 @@ const DataTable = (props) => {
       <thead>
         <tr>
           {selectable && (
-            <th className={cn(headCell, "sticky left-0 top-0 z-20 w-10 pl-5 pr-1")}>
+            <th className={cn(headCell, "sticky start-0 top-0 z-20 w-10 ps-5 pe-1")}>
               {/* flex: centered in the cell, not sitting on the text baseline */}
               <Checkbox
-                aria-label="Select all"
+                aria-label={t("Select all")}
                 className="flex"
                 checked={masterChecked}
                 disabled={props.loading || !hasData}
@@ -173,7 +180,7 @@ const DataTable = (props) => {
         {props.loading
           ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((row) => (
               <tr key={row}>
-                {selectable && <td className={cn(bodyCell, "sticky left-0 w-10 bg-background pl-5 pr-1")} />}
+                {selectable && <td className={cn(bodyCell, "sticky start-0 w-10 bg-background ps-5 pe-1")} />}
                 {columns.map((column, key) => (
                   <td key={key} className={cn(bodyCell, edgeCell(key))}>
                     <div
@@ -207,13 +214,13 @@ const DataTable = (props) => {
                     <td
                       className={cn(
                         bodyCell,
-                        "sticky left-0 w-10 pl-5 pr-1",
+                        "sticky start-0 w-10 ps-5 pe-1",
                         isChecked ? "bg-primary-soft" : "bg-background group-hover:bg-hover"
                       )}
                       onClick={(e) => e.stopPropagation()}
                     >
                       <Checkbox
-                        aria-label="Select row"
+                        aria-label={t("Select row")}
                         className="flex"
                         checked={isChecked}
                         onCheckedChange={(checked) =>

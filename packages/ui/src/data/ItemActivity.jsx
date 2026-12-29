@@ -2,6 +2,7 @@ import React from "react";
 import _ from "lodash";
 import { X } from "lucide-react";
 import { Button, Tooltip } from "@/ui";
+import { t } from "@/i18n";
 
 import activityHelper from "../helpers/activity";
 import useSharedFeedState from "../collab/FeedState";
@@ -37,7 +38,7 @@ const ItemActivity = ({ modelSlug, itemId, currentUser, variant = "column", onCl
       .then(() => feedState.reload());
 
   const feed = feedState.loading ? (
-    <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading">
+    <div className="flex flex-col gap-4" aria-busy="true" aria-label={t("Loading")}>
       {[0, 1, 2].map((row) => (
         <div key={row} className="flex gap-2.5">
           <div className="size-[22px] animate-pulse rounded-full bg-fill" />
@@ -47,9 +48,9 @@ const ItemActivity = ({ modelSlug, itemId, currentUser, variant = "column", onCl
     </div>
   ) : feedState.activities.length === 0 ? (
     <div className="py-6 text-center text-sm text-muted">
-      No activity yet.
+      {t("No activity yet.")}
       <br />
-      Start a conversation about this item below.
+      {t("Start a conversation about this item below.")}
     </div>
   ) : (
     <>
@@ -68,7 +69,7 @@ const ItemActivity = ({ modelSlug, itemId, currentUser, variant = "column", onCl
       </ol>
       {feedState.hasMore && (
         <Button variant="ghost" size="sm" className="mt-3" disabled={feedState.loadingMore} onClick={loadMore}>
-          {feedState.loadingMore ? "Loading…" : "Show older activity"}
+          {feedState.loadingMore ? t("Loading…") : t("Show older activity")}
         </Button>
       )}
     </>
@@ -76,7 +77,7 @@ const ItemActivity = ({ modelSlug, itemId, currentUser, variant = "column", onCl
 
   if (!isColumn) {
     return (
-      <section aria-label="Activity" className="max-w-[900px]">
+      <section aria-label={t("Activity")} className="max-w-[900px]">
         {feed}
         <Composer className="mt-5" onSubmit={startConversation} />
       </section>
@@ -85,14 +86,14 @@ const ItemActivity = ({ modelSlug, itemId, currentUser, variant = "column", onCl
 
   return (
     <aside
-      aria-label="Activity"
-      className="flex w-[340px] shrink-0 flex-col border-0 border-l border-solid border-border bg-sidebar/40"
+      aria-label={t("Activity")}
+      className="flex w-[340px] shrink-0 flex-col border-0 border-s border-solid border-border bg-sidebar/40"
     >
       <div className="flex h-12 shrink-0 items-center justify-between border-0 border-b border-solid border-border px-4">
-        <h2 className="m-0 text-sm font-semibold text-foreground">Activity</h2>
+        <h2 className="m-0 text-sm font-semibold text-foreground">{t("Activity")}</h2>
         {onClose && (
-          <Tooltip label="Hide the activity">
-            <Button variant="ghost" size="icon-sm" aria-label="Hide the activity" onClick={onClose}>
+          <Tooltip label={t("Hide the activity")}>
+            <Button variant="ghost" size="icon-sm" aria-label={t("Hide the activity")} onClick={onClose}>
               <X aria-hidden="true" />
             </Button>
           </Tooltip>

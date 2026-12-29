@@ -8,34 +8,35 @@ import { SegmentButton } from "@/ui";
 import useSharedFeedState from "./FeedState";
 import { EmptyState } from "../layout/EmptyState";
 import ActivityItem from "./ActivityItem";
+import { msg, t } from "@/i18n";
 
 // Collaboration page: activities of the project grouped by day, loaded page by page while scrolling
 
 const emptyStates = {
   updates: {
     icon: Inbox,
-    title: "You're all caught up",
-    description: "New activity on the items you follow and the conversations you are in shows up here.",
+    title: msg("You're all caught up"),
+    description: msg("New activity on the items you follow and the conversations you are in shows up here."),
   },
   mentions: {
     icon: AtSign,
-    title: "No mention yet",
-    description: "When a teammate mentions you with @ in a conversation, it shows up here.",
+    title: msg("No mention yet"),
+    description: msg("When a teammate mentions you with @ in a conversation, it shows up here."),
   },
   discussions: {
     icon: MessagesSquare,
-    title: "No conversation yet",
-    description: "Start a conversation from the Activity panel of any item.",
+    title: msg("No conversation yet"),
+    description: msg("Start a conversation from the Activity panel of any item."),
   },
   data: {
     icon: Database,
-    title: "No data operation yet",
-    description: "Creations, updates, deletions and actions made from the admin panel show up here.",
+    title: msg("No data operation yet"),
+    description: msg("Creations, updates, deletions and actions made from the admin panel show up here."),
   },
   all: {
     icon: Activity,
-    title: "No activity yet",
-    description: "Data operations and conversations of your team show up here.",
+    title: msg("No activity yet"),
+    description: msg("Data operations and conversations of your team show up here."),
   },
 };
 
@@ -54,17 +55,18 @@ const groupKey = (date) => {
 
 const groupTitle = (key, firstDate) => {
   if (key === 0) {
-    return "Today";
+    return t("Today");
   } else if (key === 1) {
-    return "Yesterday";
+    return t("Yesterday");
   } else if (key < 7) {
-    return moment(firstDate).format("dddd, MMMM D");
+    // The format is a text too: the day comes before the month in French
+    return moment(firstDate).format(t("dddd, MMMM D"));
   } else if (key === 7) {
-    return "Last week";
+    return t("Last week");
   } else if (key === 14) {
-    return "Two weeks ago";
+    return t("Two weeks ago");
   }
-  return "Older";
+  return t("Older");
 };
 
 // sections: [{ value, label, active, path }] shown as pills on small screens (the sidebar is hidden there)
@@ -110,7 +112,7 @@ const FeedPage = ({ filter, currentUser, onMarkedAsRead, sections = [] }) => {
   return (
     <div className="mx-auto w-full max-w-[760px] px-6 pb-12 pt-6 max-sm:px-4">
       {sections.length > 0 && (
-        <div className="mb-5 flex flex-wrap gap-1 lg:hidden" role="group" aria-label="Collaboration sections">
+        <div className="mb-5 flex flex-wrap gap-1 lg:hidden" role="group" aria-label={t("Collaboration sections")}>
           {sections.map((s) => (
             <SegmentButton key={s.value} active={s.active} onClick={() => navigate(s.path)}>
               {s.label}
@@ -120,7 +122,7 @@ const FeedPage = ({ filter, currentUser, onMarkedAsRead, sections = [] }) => {
       )}
 
       {feedState.loading ? (
-        <div className="flex flex-col gap-5" aria-busy="true" aria-label="Loading">
+        <div className="flex flex-col gap-5" aria-busy="true" aria-label={t("Loading")}>
           {[0, 1, 2, 3, 4].map((row) => (
             <div key={row} className="flex gap-2.5">
               <div className="size-[22px] animate-pulse rounded-full bg-fill" />
@@ -134,7 +136,7 @@ const FeedPage = ({ filter, currentUser, onMarkedAsRead, sections = [] }) => {
           ))}
         </div>
       ) : feedState.activities.length === 0 ? (
-        <EmptyState icon={empty.icon} title={empty.title} description={empty.description} />
+        <EmptyState icon={empty.icon} title={t(empty.title)} description={t(empty.description)} />
       ) : (
         <>
           {groupKeys.map((key) => (
@@ -159,17 +161,17 @@ const FeedPage = ({ filter, currentUser, onMarkedAsRead, sections = [] }) => {
           ))}
           <div ref={sentinelRef} className="flex h-10 items-center justify-center text-xs text-muted">
             {feedState.loadingMore ? (
-              <Loader2 className="size-4 animate-spin" aria-label="Loading more" />
+              <Loader2 className="size-4 animate-spin" aria-label={t("Loading more")} />
             ) : feedState.hasMore ? (
               <button
                 type="button"
                 onClick={loadMore}
                 className="cursor-pointer border-0 bg-transparent font-sans text-xs text-muted hover:text-foreground"
               >
-                Load more
+                {t("Load more")}
               </button>
             ) : (
-              "You've reached the beginning"
+              t("You've reached the beginning")
             )}
           </div>
         </>

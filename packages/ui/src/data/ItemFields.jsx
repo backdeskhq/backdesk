@@ -1,6 +1,7 @@
 import _ from "lodash";
 import { Pencil } from "lucide-react";
 import { Tooltip, cn } from "@/ui";
+import { t } from "@/i18n";
 
 import cacheHelper from "../helpers/cache";
 import modelsUtils from "../helpers/models";
@@ -59,10 +60,10 @@ const ItemFields = (props) => {
                   <span className="truncate">{label}</span>
                 </Tooltip>
                 {editable && !props.startEdition && (
-                  <Tooltip label="Edit">
+                  <Tooltip label={t("Edit")}>
                     <button
                       type="button"
-                      aria-label={`Edit ${label}`}
+                      aria-label={t("Edit {name}", { name: label })}
                       onClick={props.toggleEdition}
                       className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-subtle opacity-0 hover:bg-fill hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
                     >

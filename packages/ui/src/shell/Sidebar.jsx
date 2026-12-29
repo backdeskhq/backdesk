@@ -28,31 +28,37 @@ import { logout } from "../auth/session";
 import BrandMark from "../brand/BrandMark";
 import { BRAND_NAME, BRAND_URLS } from "../brand";
 import { isFeatureEnabled } from "../license/upgrade";
+import { msg, t } from "@/i18n";
+
+// Points back to where the reading starts: to the right in Arabic and Urdu
+const BackArrow = ({ className, ...props }) => <ArrowLeft className={cn(className, "rtl:rotate-180")} {...props} />;
 
 // feature: needs the Pro license (the page stays visible on the free plan, with an upgrade state)
+// label: translated when it is shown, with t(page.label)
 export const settingsPages = [
-  { value: "general", label: "General" },
-  { value: "users", label: "Users" },
-  { value: "roles", label: "Roles", feature: "roles" },
-  { value: "agents", label: "AI agents", feature: "agents" },
-  { value: "license", label: "License" },
+  { value: "general", label: msg("General") },
+  { value: "users", label: msg("Users") },
+  { value: "roles", label: msg("Roles"), feature: "roles" },
+  { value: "agents", label: msg("AI agents"), feature: "agents" },
+  { value: "license", label: msg("License") },
 ];
 
 // Role of the current user, as shown under the name of the app
 export const roleLabel = () => {
   const role = cacheHelper.get("role");
   if (role === "admin") {
-    return "Admin";
+    return t("Admin");
   }
-  return cacheHelper.get("role_name") || "Member";
+  return cacheHelper.get("role_name") || t("Member");
 };
 
+// label: translated when it is shown, with t(page.label)
 export const collaborationPages = [
-  { value: "updates", label: "Updates", countKey: "updates", important: true },
-  { value: "all", label: "All activities", countKey: "all" },
-  { value: "data", label: "Data operations", countKey: "data" },
-  { value: "discussions", label: "Discussions", countKey: "discussions" },
-  { value: "mentions", label: "Mentions", countKey: "mentions" },
+  { value: "updates", label: msg("Updates"), countKey: "updates", important: true },
+  { value: "all", label: msg("All activities"), countKey: "all" },
+  { value: "data", label: msg("Data operations"), countKey: "data" },
+  { value: "discussions", label: msg("Discussions"), countKey: "discussions" },
+  { value: "mentions", label: msg("Mentions"), countKey: "mentions" },
 ];
 
 // Link of the sidebar: client side navigation, a cmd/ctrl click still opens a new tab
@@ -76,7 +82,7 @@ const NavItem = ({ to, active, icon: IconComp, children, level = 0, right, class
         "group flex h-7 min-w-0 items-center gap-2 rounded px-2 text-sm font-medium no-underline hover:no-underline",
         active ? "bg-active text-foreground" : "text-secondary hover:bg-fill hover:text-foreground",
         // Inside a SubNav: lighter than the level above
-        level === 2 && "h-[26px] pl-2 font-normal",
+        level === 2 && "h-[26px] ps-2 font-normal",
         level === 2 && !active && "text-subtle",
         className
       )}
@@ -99,7 +105,7 @@ const NavItem = ({ to, active, icon: IconComp, children, level = 0, right, class
 // Items of the third level (segments of a model), hanging from a guide line that starts under the dot of their parent;
 // their labels are aligned with the one of the parent
 const SubNav = ({ children }) => (
-  <div className="my-0.5 ml-[15px] flex flex-col gap-px border-0 border-l border-solid border-border pl-2">
+  <div className="my-0.5 ms-[15px] flex flex-col gap-px border-0 border-s border-solid border-border ps-2">
     {children}
   </div>
 );
@@ -131,7 +137,7 @@ const UserMenu = ({ currentUser, goTo }) => {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="mt-2.5 flex h-10 w-full cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-2 text-left font-sans hover:bg-fill"
+          className="mt-2.5 flex h-10 w-full cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-2 text-start font-sans hover:bg-fill"
         >
           <Avatar name={fullName} src={currentUser.thumbnail || undefined} tone="soft" />
           <span className="flex min-w-0 flex-col">
@@ -142,7 +148,7 @@ const UserMenu = ({ currentUser, goTo }) => {
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" className="w-[220px]">
         <DropdownMenuItem onSelect={() => goTo(null, "/account")}>
-          <User /> Account
+          <User /> {t("Account")}
         </DropdownMenuItem>
         <ThemeSubMenu />
         {/* With the authentication of the host application, the session is ended there: only with its `logoutUrl` */}
@@ -150,7 +156,7 @@ const UserMenu = ({ currentUser, goTo }) => {
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem tone="danger" onSelect={() => logout(cacheHelper.get("logout_url"))}>
-              <LogOut /> Log out
+              <LogOut /> {t("Log out")}
             </DropdownMenuItem>
           </>
         )}
@@ -164,8 +170,8 @@ const UserMenu = ({ currentUser, goTo }) => {
 const PoweredBy = ({ app, license }) => (
   <div className="mt-auto flex flex-col gap-1 px-2">
     {license && license.plan === "pro" && license.valid !== false && license.email && (
-      <span className="truncate text-2xs text-muted" title={`Pro license of ${license.email}`}>
-        Licensed to {license.email}
+      <span className="truncate text-2xs text-muted" title={t("Pro license of {email}", { email: license.email })}>
+        {t("Licensed to {email}", { email: license.email })}
       </span>
     )}
     <a
@@ -194,9 +200,9 @@ const SidebarContent = ({ app, uiConfig, currentUser, goTo }) => {
   // Settings mode: the sidebar lists the settings pages and the account ------------------------
   if (path.startsWith("/settings") || path.startsWith("/account")) {
     return (
-      <nav aria-label="Settings" className="flex h-full flex-col gap-4 px-2.5 py-3">
-        <NavItem to="/" icon={ArrowLeft}>
-          Back to app
+      <nav aria-label={t("Settings")} className="flex h-full flex-col gap-4 px-2.5 py-3">
+        <NavItem to="/" icon={BackArrow}>
+          {t("Back to app")}
         </NavItem>
         {isSectionVisible("settings") && visibleSettingsPages.length > 0 && (
           <div className="flex flex-col gap-px">
@@ -213,15 +219,15 @@ const SidebarContent = ({ app, uiConfig, currentUser, goTo }) => {
                   )
                 }
               >
-                {page.label}
+                {t(page.label)}
               </NavItem>
             ))}
           </div>
         )}
         <div className="flex flex-col gap-px">
-          <GroupLabel>My account</GroupLabel>
+          <GroupLabel>{t("My account")}</GroupLabel>
           <NavItem to="/account" active={path.startsWith("/account")}>
-            Profile
+            {t("Profile")}
           </NavItem>
         </div>
         <PoweredBy app={app} license={shell.license} />
@@ -241,16 +247,16 @@ const SidebarContent = ({ app, uiConfig, currentUser, goTo }) => {
   const count = shell.feedCount || {};
 
   return (
-    <nav aria-label="Main" className="flex h-full flex-col gap-3.5 px-2.5 py-3">
+    <nav aria-label={t("Main")} className="flex h-full flex-col gap-3.5 px-2.5 py-3">
       <AppHeader app={app} />
 
       <button
         type="button"
         onClick={() => shell.setPaletteOpen(true)}
-        className="mt-2.5 flex h-[30px] w-full cursor-pointer items-center gap-2 rounded border border-solid border-border bg-background px-2 text-left font-sans text-sm text-muted hover:border-border-strong"
+        className="mt-2.5 flex h-[30px] w-full cursor-pointer items-center gap-2 rounded border border-solid border-border bg-background px-2 text-start font-sans text-sm text-muted hover:border-border-strong"
       >
         <Search className="size-3.5" aria-hidden="true" />
-        <span className="flex-1">Search or jump to…</span>
+        <span className="flex-1">{t("Search or jump to…")}</span>
         <Kbd>⌘K</Kbd>
       </button>
 
@@ -260,9 +266,9 @@ const SidebarContent = ({ app, uiConfig, currentUser, goTo }) => {
           {isSectionVisible("data") && (
             <>
               <NavItem to={`/data`} icon={Database}>
-                Data
+                {t("Data")}
               </NavItem>
-              {models.length === 0 && <div className="py-1 pl-8 pr-2 text-xs text-muted">No model available</div>}
+              {models.length === 0 && <div className="py-1 ps-8 pe-2 text-xs text-muted">{t("No model available")}</div>}
               {models.map((model) => {
                 const listPath = `/data/${model.slug}/`;
                 const inModel = path.startsWith(listPath);
@@ -285,7 +291,7 @@ const SidebarContent = ({ app, uiConfig, currentUser, goTo }) => {
                           level={2}
                           active={path.startsWith(`${listPath}all`)}
                         >
-                          All
+                          {t("All")}
                         </NavItem>
                         {segments.map((segment) => (
                           <NavItem
@@ -313,7 +319,7 @@ const SidebarContent = ({ app, uiConfig, currentUser, goTo }) => {
                 icon={LayoutDashboard}
                 active={inDashboards && dashboards.length === 0}
               >
-                Dashboards
+                {t("Dashboards")}
               </NavItem>
               {dashboards.map((dashboard) => {
                 const to = `/dashboard/${dashboard.slug}`;
@@ -335,7 +341,7 @@ const SidebarContent = ({ app, uiConfig, currentUser, goTo }) => {
                 icon={MessageSquare}
                 right={count.updates > 0 && <CountBadge>{count.updates}</CountBadge>}
               >
-                Collaboration
+                {t("Collaboration")}
               </NavItem>
               {inCollaboration &&
                 collaborationPages.map((page) => (
@@ -352,7 +358,7 @@ const SidebarContent = ({ app, uiConfig, currentUser, goTo }) => {
                       )
                     }
                   >
-                    {page.label}
+                    {t(page.label)}
                   </NavItem>
                 ))}
             </>
@@ -363,7 +369,7 @@ const SidebarContent = ({ app, uiConfig, currentUser, goTo }) => {
       <div className="flex flex-col gap-px">
         {isSectionVisible("settings") && visibleSettingsPages.length > 0 && (
           <NavItem to={`/settings`} icon={Settings2}>
-            Settings
+            {t("Settings")}
           </NavItem>
         )}
         <UserMenu currentUser={currentUser} goTo={goTo} />
@@ -375,7 +381,7 @@ const SidebarContent = ({ app, uiConfig, currentUser, goTo }) => {
 // "main-sidebar": becomes a drawer on small screens (< 1024px, see the app shell rules in src/ui/styles.css),
 // the top padding leaves room for the burger button there
 const Sidebar = (props) => (
-  <aside className="main-sidebar flex h-full w-[240px] shrink-0 flex-col border-0 border-r border-solid border-border bg-sidebar max-lg:pt-12">
+  <aside className="main-sidebar flex h-full w-[240px] shrink-0 flex-col border-0 border-e border-solid border-border bg-sidebar max-lg:pt-12">
     <SidebarContent {...props} />
   </aside>
 );

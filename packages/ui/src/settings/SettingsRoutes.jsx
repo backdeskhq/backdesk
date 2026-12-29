@@ -1,5 +1,6 @@
 import React from "react";
 import { Navigate, Route, Routes } from "react-router";
+import { t } from "@/i18n";
 
 import GeneralSettings from "./GeneralSettings";
 import UsersSettings from "./UsersSettings";
@@ -23,7 +24,7 @@ const SettingsRoutes = () => {
   const app = cacheHelper.get("app");
 
   React.useEffect(() => {
-    document.title = `${app.name} › Settings`;
+    document.title = `${app.name} › ${t("Settings")}`;
   }, []);
 
   const isSectionVisible = (section) =>

@@ -24,6 +24,7 @@ import UpgradeDialog from "../license/UpgradeDialog";
 // Helpers
 import cacheHelper from "../helpers/cache";
 import api from "../helpers/api";
+import { browserLanguages, pickLanguage, setLanguage, t } from "../i18n";
 import utils from "../helpers/utils";
 
 // Active users, as the @mentions of the collaboration tools read them
@@ -62,12 +63,18 @@ const AppShell = ({ status }) => {
 
     api
       .get("/app/bootstrap")
-      .then((data) => {
+      .then(async (data) => {
         // Models list - only the ones the role can see
         const visibleModels = data.perm_ui.visible_models;
         const availableModels = data.models.filter(
           (model) => visibleModels.includes("*") || visibleModels.includes(model.slug)
         );
+
+        // The language the user chose in their account, else the one of the server, else the browser.
+        // Loaded before anything is rendered: the screens read it synchronously
+        const locale = data.locale || {};
+        await setLanguage(pickLanguage(locale.user, locale.default, ...browserLanguages()));
+        cacheHelper.set("locale", locale.user || null);
 
         // Read synchronously by the screens and the helpers
         cacheHelper.set("user", data.user);
@@ -136,7 +143,7 @@ const AppShell = ({ status }) => {
   } else if (state.error) {
     return (
       <ApiUnreachable
-        title={state.error.message ? "The admin panel could not be loaded" : null}
+        title={state.error.message ? t("The admin panel could not be loaded") : null}
         message={state.error.message}
         onRetry={init}
       />
@@ -160,7 +167,7 @@ const AppShell = ({ status }) => {
       {/* Mobile burger button (visible only on small screens via CSS) */}
       <button
         type="button"
-        aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+        aria-label={mobileMenuOpen ? t("Close menu") : t("Open menu")}
         className="mobile-menu-toggle"
         onClick={() => setMobileMenuOpen((v) => !v)}
       >
@@ -209,8 +216,8 @@ const AppShell = ({ status }) => {
             firstSection ? (
               <Navigate to={`/${firstSection}`} replace />
             ) : (
-              <StatusScreen icon={ShieldX} title="Nothing to show yet">
-                <p>Your role does not give access to any section of this admin panel. Ask an admin to change it.</p>
+              <StatusScreen icon={ShieldX} title={t("Nothing to show yet")}>
+                <p>{t("Your role does not give access to any section of this admin panel. Ask an admin to change it.")}</p>
               </StatusScreen>
             )
           }

@@ -4,6 +4,7 @@ import _ from "lodash";
 
 import { Check, FileQuestion, Loader2, Pencil, Shuffle, TriangleAlert } from "lucide-react";
 import { Button, useToast } from "@/ui";
+import { t } from "@/i18n";
 
 import utils from "../helpers/utils";
 import confirmDialog from "../helpers/confirm";
@@ -128,7 +129,7 @@ const DataItem = (props) => {
   const init = () => {
     // Update document title
     const modelName = utils.capitalizeFirstLetter(modelsUtils.getName(currentModel, "plural"));
-    document.title = `${app.name} › Data › ${modelName}`;
+    document.title = `${app.name} › ${t("Data")} › ${modelName}`;
 
     // Go fetch the data
     fetchData();
@@ -314,7 +315,7 @@ const DataItem = (props) => {
         // Show notification
         toast({
           position: "top",
-          description: "The item has been successfully updated",
+          description: t("The item has been successfully updated"),
           status: "success",
           duration: 5000,
           isClosable: true,
@@ -329,9 +330,9 @@ const DataItem = (props) => {
 
   const deleteItem = async () => {
     const confirmed = await confirmDialog({
-      title: "Delete the item",
-      message: "Are you sure to delete this item ?",
-      confirmLabel: "Delete",
+      title: t("Delete the item"),
+      message: t("Are you sure to delete this item ?"),
+      confirmLabel: t("Delete"),
       isDanger: true,
     });
     if (!confirmed) {
@@ -360,7 +361,7 @@ const DataItem = (props) => {
         // Show notification
         toast({
           position: "top",
-          description: "The item has been successfully deleted",
+          description: t("The item has been successfully deleted"),
           status: "success",
           duration: 5000,
           isClosable: true,
@@ -388,7 +389,12 @@ const DataItem = (props) => {
 
     if (code === "delete") {
       deleteItem();
-    } else if (await confirmDialog({ title: actionLabel, message: `Are you sure you want to "${actionLabel}" ?` })) {
+    } else if (
+      await confirmDialog({
+        title: actionLabel,
+        message: t("Are you sure you want to \"{action}\" ?", { action: actionLabel }),
+      })
+    ) {
       initCustomAction(code);
     }
   };
@@ -474,10 +480,10 @@ const DataItem = (props) => {
 
   const closeActionForm = async () => {
     const confirmed = await confirmDialog({
-      title: "Cancel the action",
-      message: "Are you sure you want to cancel this action ?",
-      confirmLabel: "Yes, cancel",
-      cancelLabel: "No",
+      title: t("Cancel the action"),
+      message: t("Are you sure you want to cancel this action ?"),
+      confirmLabel: t("Yes, cancel"),
+      cancelLabel: t("No"),
     });
     if (confirmed) {
       setState({
@@ -488,7 +494,7 @@ const DataItem = (props) => {
   };
 
   const crumbs = (title) => [
-    { label: "Data" },
+    { label: t("Data") },
     { label: cacheHelper.getModelHumanName(currentModel), to: getModelListPath() },
     { label: title },
   ];
@@ -514,14 +520,14 @@ const DataItem = (props) => {
         {showEditButton && (
           <Button variant="primary" onClick={toggleEdition}>
             <Pencil aria-hidden="true" />
-            Edit
+            {t("Edit")}
           </Button>
         )}
-        {showEditionButtons && <Button onClick={toggleEdition}>Cancel</Button>}
+        {showEditionButtons && <Button onClick={toggleEdition}>{t("Cancel")}</Button>}
         {showEditionButtons && (
           <Button variant="primary" disabled={state.saving || isSaveBtnDisabled()} onClick={save}>
             {state.saving ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
-            Save
+            {t("Save")}
           </Button>
         )}
         {showActivityToggle && <ActivityToggle active={activityPanel.columnVisible} onClick={activityPanel.toggle} />}
@@ -531,12 +537,12 @@ const DataItem = (props) => {
 
   const _tabs = () => {
     const firstRelation = state.linkedModels.length > 0 ? state.linkedModels[0].slug : "";
-    const overviewTab = { value: "overview", label: "Overview" };
-    const detailsTab = { value: "details", label: "Details" };
+    const overviewTab = { value: "overview", label: t("Overview") };
+    const detailsTab = { value: "details", label: t("Details") };
     const tabs = [
       ...(modelSetting.have_overview === true ? [overviewTab, detailsTab] : [detailsTab, overviewTab]),
-      { value: "relationships", label: "Relations", count: state.linkedModels.length },
-      ...(canCollaborate && !activityPanel.isWide ? [{ value: "collaboration", label: "Activity" }] : []),
+      { value: "relationships", label: t("Relations"), count: state.linkedModels.length },
+      ...(canCollaborate && !activityPanel.isWide ? [{ value: "collaboration", label: t("Activity") }] : []),
     ];
 
     return (
@@ -583,8 +589,8 @@ const DataItem = (props) => {
       return (
         <EmptyState
           icon={Shuffle}
-          title="No relation"
-          description={`No other model references the ${modelsUtils.getName(currentModel)}s.`}
+          title={t("No relation")}
+          description={t("No other model references the {name}s.", { name: modelsUtils.getName(currentModel) })}
         />
       );
     }
@@ -639,13 +645,13 @@ const DataItem = (props) => {
   } else if (state.notFound || state.loadingError) {
     return (
       <ItemPage>
-        <PageHeader crumbs={crumbs(state.notFound ? "Not found" : "Error")} />
+        <PageHeader crumbs={crumbs(state.notFound ? t("Not found") : t("Error"))} />
         <EmptyState
           icon={state.notFound ? FileQuestion : TriangleAlert}
-          title={state.notFound ? "This item does not exist" : "The item could not be loaded"}
-          description={state.notFound ? "It may have been deleted, or the link is wrong." : state.loadingError}
+          title={state.notFound ? t("This item does not exist") : t("The item could not be loaded")}
+          description={state.notFound ? t("It may have been deleted, or the link is wrong.") : state.loadingError}
         >
-          <Button onClick={() => navigate(getModelListPath())}>Back to the list</Button>
+          <Button onClick={() => navigate(getModelListPath())}>{t("Back to the list")}</Button>
         </EmptyState>
       </ItemPage>
     );

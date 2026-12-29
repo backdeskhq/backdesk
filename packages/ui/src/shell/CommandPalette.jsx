@@ -26,6 +26,7 @@ import cacheHelper from "../helpers/cache";
 import { useShell, orderDashboards } from "./useShell";
 import { settingsPages, collaborationPages } from "./Sidebar";
 import { logout } from "../auth/session";
+import { t } from "@/i18n";
 
 // ⌘K / Ctrl+K: jump to any page of the app, search in a model, run an action
 const CommandPalette = ({ app, uiConfig, goTo }) => {
@@ -68,6 +69,14 @@ const CommandPalette = ({ app, uiConfig, goTo }) => {
   const filter = (value, search, keywords) =>
     value.startsWith("search-in-") ? 1 : defaultFilter(value, search, keywords);
 
+  // One whole sentence per theme: the word order changes with the language
+  const themeCommand = (value) => {
+    if (value === "system") {
+      return t("Use the system theme");
+    }
+    return value === "dark" ? t("Switch to the dark theme") : t("Switch to the light theme");
+  };
+
   const run = (fn) => () => {
     shell.setPaletteOpen(false);
     fn();
@@ -75,13 +84,13 @@ const CommandPalette = ({ app, uiConfig, goTo }) => {
 
   return (
     <CommandDialog open={shell.paletteOpen} onOpenChange={shell.setPaletteOpen} filter={filter}>
-      <CommandInput placeholder="Search or type a command…" value={query} onValueChange={setQuery} />
+      <CommandInput placeholder={t("Search or type a command…")} value={query} onValueChange={setQuery} />
       <CommandList>
-        <CommandEmpty>No results for “{trimmedQuery}”</CommandEmpty>
+        <CommandEmpty>{t("No results for “{query}”", { query: trimmedQuery })}</CommandEmpty>
 
         {/* Search the typed text in a model */}
         {trimmedQuery && models.length > 0 && (
-          <CommandGroup heading="Search in">
+          <CommandGroup heading={t("Search in")}>
             {models.map((model) => (
               <CommandItem
                 key={model.slug}
@@ -92,7 +101,10 @@ const CommandPalette = ({ app, uiConfig, goTo }) => {
               >
                 <Search />
                 <span>
-                  Search “{trimmedQuery}” in {cacheHelper.getModelHumanName(model.slug)}
+                  {t("Search “{query}” in {name}", {
+                    query: trimmedQuery,
+                    name: cacheHelper.getModelHumanName(model.slug),
+                  })}
                 </span>
               </CommandItem>
             ))}
@@ -100,7 +112,7 @@ const CommandPalette = ({ app, uiConfig, goTo }) => {
         )}
 
         {models.length > 0 && (
-          <CommandGroup heading="Data">
+          <CommandGroup heading={t("Data")}>
             {models.map((model) => (
               <CommandItem
                 key={model.slug}
@@ -114,7 +126,7 @@ const CommandPalette = ({ app, uiConfig, goTo }) => {
         )}
 
         {dashboards.length > 0 && (
-          <CommandGroup heading="Dashboards">
+          <CommandGroup heading={t("Dashboards")}>
             {dashboards.map((dashboard) => (
               <CommandItem
                 key={dashboard._id}
@@ -128,73 +140,79 @@ const CommandPalette = ({ app, uiConfig, goTo }) => {
         )}
 
         {isSectionVisible("collaboration") && (
-          <CommandGroup heading="Collaboration">
+          <CommandGroup heading={t("Collaboration")}>
             {collaborationPages.map((page) => (
               <CommandItem
                 key={page.value}
-                value={`collaboration ${page.label}`}
+                value={`collaboration ${page.label} ${t(page.label)}`}
                 onSelect={run(() => goTo(null, `/collaboration/${page.value}`))}
               >
-                <MessageSquare /> {page.label}
+                <MessageSquare /> {t(page.label)}
               </CommandItem>
             ))}
           </CommandGroup>
         )}
 
         {isSectionVisible("settings") && (
-          <CommandGroup heading="Settings">
+          <CommandGroup heading={t("Settings")}>
             {settingsPages
               .filter((page) => isSettingsPageVisible(page.value))
               .map((page) => (
                 <CommandItem
                   key={page.value}
-                  value={`settings ${page.label}`}
+                  value={`settings ${page.label} ${t("Settings")} ${t(page.label)}`}
                   onSelect={run(() => goTo(null, `/settings/${page.value}`))}
                 >
-                  <Settings2 /> Settings › {page.label}
+                  <Settings2 /> {t("Settings › {page}", { page: t(page.label) })}
                 </CommandItem>
               ))}
           </CommandGroup>
         )}
 
-        <CommandGroup heading="Actions">
+        <CommandGroup heading={t("Actions")}>
           {isSectionVisible("settings") && isSettingsPageVisible("users") && (
             <CommandItem
-              value="action users teammates who has access"
+              value={`action users teammates who has access ${t("See the users")}`}
               onSelect={run(() => goTo(null, "/settings/users"))}
             >
-              <Users /> See the users
+              <Users /> {t("See the users")}
             </CommandItem>
           )}
-          <CommandItem value="action account profile password" onSelect={run(() => goTo(null, "/account"))}>
-            <User /> Account
+          <CommandItem
+            value={`action account profile password ${t("Account")}`}
+            onSelect={run(() => goTo(null, "/account"))}
+          >
+            <User /> {t("Account")}
           </CommandItem>
           {themeOptions
             .filter(({ value }) => value !== theme.preference)
             .map(({ value, label, icon: Icon }) => (
               <CommandItem
                 key={value}
-                value={`action theme appearance ${label} ${value === "dark" ? "dark mode" : ""}`}
+                value={`action theme appearance ${label} ${value === "dark" ? "dark mode" : ""} ${themeCommand(value)}`}
                 onSelect={run(() => theme.setPreference(value))}
               >
-                <Icon /> {value === "system" ? "Use the system theme" : `Switch to the ${label.toLowerCase()} theme`}
+                <Icon /> {themeCommand(value)}
               </CommandItem>
             ))}
           {(!cacheHelper.get("external_auth") || cacheHelper.get("logout_url")) && (
-            <CommandItem value="action log out logout sign out" onSelect={run(() => logout(cacheHelper.get("logout_url")))}>
-              <LogOut /> Log out
+            <CommandItem
+              value={`action log out logout sign out ${t("Log out")}`}
+              onSelect={run(() => logout(cacheHelper.get("logout_url")))}
+            >
+              <LogOut /> {t("Log out")}
             </CommandItem>
           )}
         </CommandGroup>
       </CommandList>
       <CommandFooter>
         <span>
-          <Kbd>↑</Kbd> <Kbd>↓</Kbd> navigate
+          <Kbd>↑</Kbd> <Kbd>↓</Kbd> {t("navigate")}
         </span>
         <span>
-          <Kbd>↵</Kbd> open
+          <Kbd>↵</Kbd> {t("open")}
         </span>
-        <span className="ml-auto">{app.name}</span>
+        <span className="ms-auto">{app.name}</span>
       </CommandFooter>
     </CommandDialog>
   );

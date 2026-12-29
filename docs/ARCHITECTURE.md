@@ -53,6 +53,7 @@ Options (all optional except `models`):
 | `models` | array | — | ORM models, or `{ model, slug, actions, segments, options: { canCreate, canUpdate, canDelete } }` (legacy Adminmate shape). `slug` defaults to a slugified model name. Mongoose vs Sequelize is auto-detected from the first model. |
 | `name` | string | `'Admin'` | name of the admin panel. Only set here |
 | `logo` | string | none | logo: an `https://` URL or a `data:image/…` URL of 100 KB at most. Only set here |
+| `locale` | one of `LOCALES` (`src/locales.js`) | none | language of the interface for the users who chose none (see "Languages") |
 | `modelSettings` | `{ <slug>: settings }` | none | names, columns, field formats and overview page of the models |
 | `dashboards` | `[{ name, slug?, blocks }]` | none | the dashboards |
 | `license` | string | `process.env.BACKDESK_LICENSE` | license key; can also be pasted in the UI |
@@ -375,6 +376,43 @@ flow as the core's `src/mcp`. An agent key is an opaque random token (`bd_agent_
 by hash in the store on each request (revocation is immediate, no call to any external API).
 Approval requests and agent logs live in the store (`agent_request`, `agent_log`).
 Without a Pro license the endpoint answers 402.
+
+## Languages
+
+The interface exists in the ten most spoken languages: English (`en`), Chinese (`zh`, simplified),
+Hindi (`hi`), Spanish (`es`), French (`fr`), Arabic (`ar`), Bengali (`bn`), Portuguese (`pt`,
+Brazilian), Russian (`ru`) and Urdu (`ur`). Only the interface is translated: the names of the
+models, fields, actions, segments and dashboards are shown as the host wrote them. Arabic and Urdu
+set `dir="rtl"` on the page. Numbers and dates always use Latin digits.
+
+- **Which language**: the one the user chose in their account (`locale` of their profile row,
+  `PUT /api/app/account { locale: <code> | null }`), else the `locale` option, else the
+  language of the browser, else English. `GET /api/auth/status` gives `locale` (the option, for the
+  sign-in page) and the bootstrap `locale: { user, default }`. The UI decides
+  (`pickLanguage` in `packages/ui/src/i18n/index.js`) and reloads when the account changes it.
+- **Texts of the UI** (`packages/ui/src/i18n`): the English text is the key. `t("Save")`,
+  `t("Delete {name}", { name })`, `tn(one, other, count)` for plurals, `tx(text, { el: <b/> })`
+  with React elements, `msg("…")` for a text written at the top level of a module and translated
+  later with `t(value)`. Each language has its dictionary in `src/i18n/<code>/` (one file per
+  area, `common.js` for a text several areas use), loaded on demand with the dates of moment and
+  the calendar of that language: only the language in use is downloaded. A plural entry is
+  `[one, other]`, or its forms by plural category (`{ one, few, many, other }` in Russian, six in
+  Arabic, `{ other }` in Chinese). A text without translation stays in English. Numbers go
+  through `formatNumber`.
+- **Messages of the server** stay in English in the API. The UI translates the ones it knows
+  (`src/i18n/<code>/server.js`, looked up by `utils.getErrorMessage`); a message with a field name or
+  a database error stays as it is. Console output, configuration warnings and the MCP tools are
+  for developers and agents: English only.
+- **Emails** (`src/locales.js`): the sign-in code is written in the language of the account, else
+  the `locale` option, else English. The `mailer` receives `locale`.
+- **Guard**: `npm run i18n --workspace packages/ui` (`scripts/check-i18n.cjs`), also run by
+  `test/locale.test.js`: in every language, every text has its translation with the same
+  placeholders, plural texts have the forms the language needs, the first argument of `t` / `tn` /
+  `tx` / `msg` is a plain string, and no translation is left for a text that is gone.
+- **Adding a text**: write it in English in the code, then its translation in every folder (the
+  check lists the ones that miss).
+- **Adding a language**: one more folder beside `fr/`, its entry in `LANGUAGES` (UI) and its code
+  in `LOCALES` (`src/locales.js`), its emails in `MAILS`.
 
 ## Code style (owner's rule, applies to ported code too)
 

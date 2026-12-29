@@ -10,6 +10,7 @@ import modelsUtils from "../helpers/models";
 import Reactions from "./Reactions";
 import MessageMenu, { isAuthor } from "./MessageMenu";
 import { appHref } from "../helpers/runtime";
+import { t, tn, tx } from "@/i18n";
 
 // One activity of the collaboration feed (data operation or conversation)
 // context "feed": the collaboration page, the items are named and linked
@@ -18,7 +19,7 @@ import { appHref } from "../helpers/runtime";
 const typeIcons = { create: Plus, update: Pencil, delete: Trash2, action: Zap, reveal: Eye, thread: MessageSquare };
 
 export const userName = (user) =>
-  user ? `${user.firstname || ""} ${user.lastname || ""}`.trim() || "Unknown user" : "Unknown user";
+  user ? `${user.firstname || ""} ${user.lastname || ""}`.trim() || t("Unknown user") : t("Unknown user");
 
 // Links to the items of an activity (they are not links anymore once deleted, or when the model is not visible)
 const ItemLinks = ({ activity }) => {
@@ -35,7 +36,8 @@ const ItemLinks = ({ activity }) => {
       {shown.map((item, key) => {
         const value = item && item.value ? item.value : item;
         const label = item && item.label ? item.label : value;
-        const separator = key > 0 ? ", " : " ";
+        // The space before the first item is in the sentence
+        const separator = key > 0 ? ", " : "";
         // Deleted items, and items of a model the user cannot see (hidden by their team, or removed)
         if (activity.type === "delete" || !cacheHelper.getModelConfig(activity.model_slug)) {
           return (
@@ -64,65 +66,58 @@ const ItemLinks = ({ activity }) => {
           </React.Fragment>
         );
       })}
-      {items.length > shown.length && <span> and {items.length - shown.length} more</span>}
+      {items.length > shown.length && (
+        <span> {tn("and {count} more", "and {count} more", items.length - shown.length)}</span>
+      )}
     </>
   );
 };
 
+// The sentence after the name of the user, one text per case: the order of the words changes with the language
 const describe = (activity, context) => {
   const several = (activity.item_ids || []).length > 1;
-  const modelName = modelsUtils.getName(activity.model_slug, several ? "plural" : "singular");
-  const verb = {
-    create: "created",
-    update: "updated",
-    delete: "deleted",
-    thread: context === "item" ? "started a conversation" : "started a conversation about",
-  }[activity.type];
+  const model = modelsUtils.getName(activity.model_slug, several ? "plural" : "singular");
+  const items = <ItemLinks activity={activity} />;
+  const inFeed = context === "feed";
 
   if (activity.type === "action") {
-    return (
-      <>
-        launched <span className="font-medium text-foreground">{activity.action_code}</span>
-        {context === "feed" && (
-          <>
-            {" "}
-            on the {modelName}
-            <ItemLinks activity={activity} />
-          </>
-        )}
-      </>
-    );
+    const action = <span className="font-medium text-foreground">{activity.action_code}</span>;
+    if (inFeed) {
+      return tx("launched {action} on the {model} {items}", { action, model, items });
+    }
+    return tx("launched {action}", { action });
   }
   // The masked value of a field was read (fields declared `access: 'reveal'`)
   if (activity.type === "reveal") {
     const names = (activity.fields || []).map((name) => modelsUtils.getFieldLabel(activity.model_slug, name));
-    return (
-      <>
-        revealed <span className="font-medium text-foreground">{names.join(", ") || "a masked field"}</span>
-        {context === "feed" ? (
-          <>
-            {" "}
-            of the {modelName}
-            <ItemLinks activity={activity} />
-          </>
-        ) : (
-          " of this item"
-        )}
-      </>
-    );
-  }
-  if (!verb) {
-    return "did something";
+    const fields = <span className="font-medium text-foreground">{names.join(", ") || t("a masked field")}</span>;
+    if (inFeed) {
+      return tx("revealed {fields} of the {model} {items}", { fields, model, items });
+    }
+    return tx("revealed {fields} of this item", { fields });
   }
   if (context === "item") {
-    return activity.type === "thread" ? verb : `${verb} this item`;
+    if (activity.type === "create") {
+      return t("created this item");
+    } else if (activity.type === "update") {
+      return t("updated this item");
+    } else if (activity.type === "delete") {
+      return t("deleted this item");
+    } else if (activity.type === "thread") {
+      return t("started a conversation");
+    }
+    return t("did something");
   }
-  return (
-    <>
-      {verb} the {modelName}
-      <ItemLinks activity={activity} />
-    </>
-  );
+  if (activity.type === "create") {
+    return tx("created the {model} {items}", { model, items });
+  } else if (activity.type === "update") {
+    return tx("updated the {model} {items}", { model, items });
+  } else if (activity.type === "delete") {
+    return tx("deleted the {model} {items}", { model, items });
+  } else if (activity.type === "thread") {
+    return tx("started a conversation about the {model} {items}", { model, items });
+  }
+  return t("did something");
 };
 
 // onDelete: deletes the conversation, offered to its author only
@@ -147,7 +142,7 @@ const ActivityItem = ({
 
   return (
     <li className="group/activity relative flex gap-2.5">
-      {canDelete && <MessageMenu kind="conversation" onDelete={onDelete} className="absolute -top-0.5 right-0" />}
+      {canDelete && <MessageMenu kind="conversation" onDelete={onDelete} className="absolute -top-0.5 end-0" />}
       {isThread ? (
         <Avatar name={name} size="sm" tone="soft" className="mt-px" />
       ) : (
@@ -163,12 +158,12 @@ const ActivityItem = ({
           className={cn(
             "text-muted",
             compact ? "text-xs leading-[22px]" : "text-sm leading-[22px]",
-            canDelete && "pr-7"
+            canDelete && "pe-7"
           )}
         >
           <span className="font-medium text-foreground">{name}</span> {describe(activity, context)}
           <span aria-hidden="true"> · </span>
-          <Tooltip label={date.format("DD MMM YYYY, HH:mm")}>
+          <Tooltip label={date.format(t("DD MMM YYYY, HH:mm"))}>
             <time dateTime={date.toISOString()} className="whitespace-nowrap">
               {date.fromNow()}
             </time>
@@ -186,7 +181,7 @@ const ActivityItem = ({
             className={cn(
               "flex flex-wrap items-center gap-2",
               quiet
-                ? "absolute -top-1 right-0 rounded-md border border-solid border-border bg-background p-0.5 opacity-0 shadow-popover focus-within:opacity-100 group-hover/activity:opacity-100 [@media(hover:none)]:hidden"
+                ? "absolute -top-1 end-0 rounded-md border border-solid border-border bg-background p-0.5 opacity-0 shadow-popover focus-within:opacity-100 group-hover/activity:opacity-100 [@media(hover:none)]:hidden"
                 : "mt-1.5"
             )}
           >
@@ -200,13 +195,13 @@ const ActivityItem = ({
                 className="inline-flex h-6 cursor-pointer items-center gap-1 rounded border-0 bg-transparent px-1 font-sans text-xs text-muted hover:bg-fill hover:text-foreground"
               >
                 <MessageSquare className="size-3" aria-hidden="true" />
-                {repliesCount > 0 ? `${repliesCount} ${repliesCount > 1 ? "replies" : "reply"}` : "Reply"}
+                {repliesCount > 0 ? tn("{count} reply", "{count} replies", repliesCount) : t("Reply")}
               </button>
             )}
             {onMarkAsRead && (
-              <Button variant="ghost" size="sm" className="ml-auto" onClick={() => onMarkAsRead(activity)}>
+              <Button variant="ghost" size="sm" className="ms-auto" onClick={() => onMarkAsRead(activity)}>
                 <Check aria-hidden="true" />
-                Mark as read
+                {t("Mark as read")}
               </Button>
             )}
           </div>

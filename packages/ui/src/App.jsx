@@ -1,6 +1,5 @@
 import React from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
-import moment from "moment";
 import { KeyRound, LogIn, UserPlus } from "lucide-react";
 import { Toaster, buttonVariants } from "@/ui";
 
@@ -11,6 +10,7 @@ import ApiUnreachable from "./feedback/ApiUnreachable";
 import { StatusScreen } from "./feedback/StatusScreen";
 import NotAuthorizedIPModal from "./modals/NotAuthorizedIPModal";
 import api from "./helpers/api";
+import { browserLanguages, pickLanguage, setLanguage, t, tx } from "./i18n";
 import { basePath, externalUrl } from "./helpers/runtime";
 import { LICENSE_ENV } from "./brand";
 
@@ -27,10 +27,12 @@ const RedirectToLogin = () => {
 
 // Neither the `users` nor the `auth` option is set: nobody can sign in. Shows what to add to the server
 const NotConfigured = ({ status }) => (
-  <StatusScreen fullScreen icon={UserPlus} tone="primary" title="Add your first user">
+  <StatusScreen fullScreen icon={UserPlus} tone="primary" title={t("Add your first user")}>
     <p>
-      {status.app.name} is mounted, but nobody can sign in yet. Declare who has access in the options, then restart
-      your server:
+      {t(
+        "{name} is mounted, but nobody can sign in yet. Declare who has access in the options, then restart your server:",
+        { name: status.app.name }
+      )}
     </p>
     <pre className="mt-3 overflow-x-auto rounded-md border border-solid border-border bg-sidebar p-3 text-xs leading-5 text-foreground">
       {`users: [
@@ -41,9 +43,7 @@ const NotConfigured = ({ status }) => (
   }
 ]`}
     </pre>
-    <p>
-      You can also plug your own login with the <b>auth</b> option.
-    </p>
+    <p>{tx("You can also plug your own login with the {auth} option.", { auth: <b>auth</b> })}</p>
   </StatusScreen>
 );
 
@@ -53,28 +53,38 @@ const ExternalAuthRequired = ({ status }) => (
     fullScreen
     icon={LogIn}
     tone="primary"
-    title="Sign in to your application first"
+    title={t("Sign in to your application first")}
     actions={
       // The sign-in page of the application (`loginUrl` option), which can send the visitor back here
       status.login_url && (
         <a href={externalUrl(status.login_url)} className={buttonVariants({ variant: "primary", className: "no-underline" })}>
-          Sign in
+          {t("Sign in")}
         </a>
       )
     }
   >
     <p>
-      {status.app.name} uses the session of your application. Sign in there with an account allowed to open this
-      admin panel{status.login_url ? "." : ", then reload this page."}
+      {status.login_url
+        ? t(
+            "{name} uses the session of your application. Sign in there with an account allowed to open this admin panel.",
+            { name: status.app.name }
+          )
+        : t(
+            "{name} uses the session of your application. Sign in there with an account allowed to open this admin panel, then reload this page.",
+            { name: status.app.name }
+          )}
     </p>
   </StatusScreen>
 );
 
 // The host application knows the visitor, but the license does not let them in
 const LicenseRequired = ({ status }) => (
-  <StatusScreen fullScreen icon={KeyRound} tone="warning" title="A Pro license is needed">
+  <StatusScreen fullScreen icon={KeyRound} tone="warning" title={t("A Pro license is needed")}>
     <p>
-      Your account has a custom role, and custom roles need a Pro license. Ask an admin of {status.app.name} to add a license key.
+      {t(
+        "Your account has a custom role, and custom roles need a Pro license. Ask an admin of {name} to add a license key.",
+        { name: status.app.name }
+      )}
     </p>
   </StatusScreen>
 );
@@ -114,7 +124,10 @@ const App = () => {
     setState({ loading: true, status: null, error: null });
     api
       .get("/auth/status")
-      .then((status) => {
+      .then(async (status) => {
+        // Before anyone is signed in: the `locale` option of the server, else the browser.
+        // Loaded before anything is rendered: the screens read the language synchronously
+        await setLanguage(pickLanguage(status.locale, ...browserLanguages()));
         document.title = status.app.name;
         setState({ loading: false, status, error: null });
       })
@@ -132,7 +145,6 @@ const App = () => {
   };
 
   React.useEffect(() => {
-    moment.locale("en");
     loadStatus();
   }, []);
 
@@ -144,14 +156,18 @@ const App = () => {
   }
   if (state.error === "ip-license") {
     return (
-      <StatusScreen fullScreen icon={KeyRound} tone="warning" title="A Pro license is needed">
+      <StatusScreen fullScreen icon={KeyRound} tone="warning" title={t("A Pro license is needed")}>
         <p>
-          This admin panel is restricted to some IP addresses (<b>authorizedIps</b> option), which needs a Pro license.
-          Until one is set, nobody can come in.
+          {tx(
+            "This admin panel is restricted to some IP addresses ({authorizedIps} option), which needs a Pro license. Until one is set, nobody can come in.",
+            { authorizedIps: <b>authorizedIps</b> }
+          )}
         </p>
         <p>
-          Set the key with the <b>license</b> option of the server or the <b>{LICENSE_ENV}</b> environment variable,
-          or remove <b>authorizedIps</b>.
+          {tx(
+            "Set the key with the {license} option of the server or the {variable} environment variable, or remove {authorizedIps}.",
+            { license: <b>license</b>, variable: <b>{LICENSE_ENV}</b>, authorizedIps: <b>authorizedIps</b> }
+          )}
         </p>
       </StatusScreen>
     );

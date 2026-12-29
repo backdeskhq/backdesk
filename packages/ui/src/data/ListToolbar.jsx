@@ -1,5 +1,6 @@
 import { ListFilter, Search, X } from "lucide-react";
 import { Button, CountBadge, InputWithIcon, SegmentButton, cn } from "@/ui";
+import { t } from "@/i18n";
 
 // Bar above a data list: segments on the left, search and filters on the right
 // segments: [{ code, label, active, onSelect }] (optional)
@@ -37,17 +38,17 @@ const ListToolbar = ({
         placeholder={searchPlaceholder}
         aria-label={searchPlaceholder}
         autoComplete="off"
-        className="pr-1"
+        className="pe-1"
         inputClassName="[&::-webkit-search-cancel-button]:hidden"
       />
     </form>
     {onSearchClear && search && (
-      <Button variant="ghost" size="icon" aria-label="Clear the search" onClick={onSearchClear}>
+      <Button variant="ghost" size="icon" aria-label={t("Clear the search")} onClick={onSearchClear}>
         <X />
       </Button>
     )}
     <Button onClick={onOpenFilters} className={cn(filtersCount > 0 && "border-primary/40 text-primary-hover")}>
-      <ListFilter /> Filter
+      <ListFilter /> {t("Filter")}
       {filtersCount > 0 && <CountBadge>{filtersCount}</CountBadge>}
     </Button>
   </div>

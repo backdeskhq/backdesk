@@ -12,6 +12,7 @@ import randomColor from "randomcolor";
 import { JsonBlock, jsonSummary } from "./JsonBlock";
 import { appHref } from "../helpers/runtime";
 import { MaskDots, isMasked } from "./MaskedValue";
+import { t } from "@/i18n";
 
 // Value of a field, in the lists (concat = true: compact) and in the item page (concat = false: full)
 
@@ -52,19 +53,20 @@ const labelDotColor = (value) => {
   }
 };
 
-const LabelBadge = ({ value }) => (
+// label: the text shown when it is not the value itself (the color always comes from the value)
+const LabelBadge = ({ value, label }) => (
   <Badge className="max-w-[220px]">
     <span
       className="size-1.5 shrink-0 rounded-full"
       style={{ backgroundColor: labelDotColor(value) }}
       aria-hidden="true"
     />
-    <span className="truncate">{String(value)}</span>
+    <span className="truncate">{label || String(value)}</span>
   </Badge>
 );
 
 const RefLink = ({ href, onClick, modelRef, label, title }) => (
-  <Tooltip label={`Open ${modelRef ? modelRef.toLowerCase() : "item"}`}>
+  <Tooltip label={modelRef ? t("Open {name}", { name: modelRef.toLowerCase() }) : t("Open item")}>
     <a
       href={href || "#"}
       onClick={onClick}
@@ -113,7 +115,7 @@ const FieldValue = (props) => {
   const concat = typeof props.concat === "boolean" ? props.concat : true;
 
   if (!data || !attr || !modelConfig) {
-    return "Invalid field";
+    return t("Invalid field");
   }
 
   const value = _.get(data, attr);
@@ -138,7 +140,7 @@ const FieldValue = (props) => {
     if (typeof value === "object") {
       return concat ? <Badge variant="code">{jsonSummary(value)}</Badge> : <JsonBlock value={value} />;
     }
-    return shorten(String(value));
+    return <bdi>{shorten(String(value))}</bdi>;
   }
 
   // UI configuration of the field (display type)
@@ -212,7 +214,8 @@ const FieldValue = (props) => {
         </a>
       );
     }
-    return concat ? shorten(value) : <span className="whitespace-pre-wrap">{value}</span>;
+    // <bdi>: a value keeps its own direction ("#admin", an email) in a right-to-left interface
+    return concat ? <bdi>{shorten(value)}</bdi> : <bdi className="whitespace-pre-wrap">{value}</bdi>;
   }
 
   // Array of strings: labels -------------------------------------------------------------
@@ -237,13 +240,14 @@ const FieldValue = (props) => {
   // Dates --------------------------------------------------------------------------------
   if (type === "Date" || type === "DateOnly") {
     const dateObject = moment(value);
-    const format = type === "Date" ? "DD MMM YYYY, HH:mm" : "DD MMM YYYY";
+    // Formats of the language of the interface: "Sep 4, 2026 8:30 PM" / "4 sept. 2026 20:30"
+    const format = type === "Date" ? t("DD MMM YYYY, HH:mm") : t("DD MMM YYYY");
     return <span className="tabular-nums">{dateObject.isValid() ? dateObject.format(format) : value}</span>;
   }
 
   // Boolean ------------------------------------------------------------------------------
   if (type === "Boolean") {
-    return <LabelBadge value={value ? "yes" : "no"} />;
+    return <LabelBadge value={value ? "yes" : "no"} label={value ? t("yes") : t("no")} />;
   }
 
   // JSON, arrays -------------------------------------------------------------------------
@@ -251,10 +255,10 @@ const FieldValue = (props) => {
     if (typeof value === "object") {
       return concat ? <Badge variant="code">{jsonSummary(value)}</Badge> : <JsonBlock value={value} />;
     }
-    return shorten(String(value));
+    return <bdi>{shorten(String(value))}</bdi>;
   }
 
-  return typeof value === "object" ? JSON.stringify(value) : shorten(String(value));
+  return <bdi>{typeof value === "object" ? JSON.stringify(value) : shorten(String(value))}</bdi>;
 };
 
 export default FieldValue;

@@ -1,21 +1,21 @@
 import { DayPicker } from "react-day-picker";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "./lib/cn";
+import { getCalendarLocale, getLocale } from "../i18n";
 
 // Calendar of the design system (react-day-picker, styled with the design tokens)
 // <Calendar mode="single" selected={date} onSelect={(date) => …} />
 
-// First day of the week of the browser's locale (Monday in most of Europe, Sunday in the US)
+// First day of the week in the language of the interface (Monday in French, Sunday in English)
 const getWeekStartsOn = () => {
   try {
-    const locale = new Intl.Locale(navigator.language);
+    const locale = new Intl.Locale(getLocale());
     const weekInfo = locale.getWeekInfo ? locale.getWeekInfo() : locale.weekInfo;
     return weekInfo ? weekInfo.firstDay % 7 : 1;
   } catch {
     return 1;
   }
 };
-const weekStartsOn = getWeekStartsOn();
 
 // Years offered in the dropdown: from 1900 (birth dates) to 20 years from now (deadlines, renewals)
 const startMonth = new Date(1900, 0);
@@ -31,7 +31,9 @@ const navButton =
 
 export const Calendar = ({ className, classNames, ...props }) => (
   <DayPicker
-    weekStartsOn={weekStartsOn}
+    // Names of the months and of the days, labels of the buttons
+    locale={getCalendarLocale()}
+    weekStartsOn={getWeekStartsOn()}
     captionLayout="dropdown"
     startMonth={startMonth}
     endMonth={endMonth}
@@ -42,10 +44,10 @@ export const Calendar = ({ className, classNames, ...props }) => (
       months: "relative",
       month: "flex flex-col gap-2",
       // Month and year dropdowns on the left, previous / next on the right
-      nav: "absolute right-0 top-0 z-10 flex items-center gap-0.5",
+      nav: "absolute end-0 top-0 z-10 flex items-center gap-0.5",
       button_previous: navButton,
       button_next: navButton,
-      month_caption: "flex h-7 items-center pr-16",
+      month_caption: "flex h-7 items-center pe-16",
       dropdowns: "flex items-center gap-0.5",
       dropdown_root:
         "relative inline-flex h-7 items-center rounded hover:bg-fill has-[select:focus-visible]:ring-2 has-[select:focus-visible]:ring-primary/40",

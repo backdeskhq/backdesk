@@ -5,6 +5,7 @@ import api from "./api";
 import utils from "./utils";
 import { basePath } from "./runtime";
 import { STORAGE_PREFIX } from "../brand";
+import { t } from "../i18n";
 
 const modelsUtils = {
   getModelListViewFields(modelSlug) {
@@ -293,7 +294,7 @@ const modelsUtils = {
     return api.post(actionEndpoint, { item_ids: ids, data })
       .then((response) => {
         // Show success notif
-        const successMessage = response.message || "Your request has been successfully processed";
+        const successMessage = response.message || t("Your request has been successfully processed");
 
         // If this is a download
         if (response && response.action === "download") {
@@ -327,9 +328,9 @@ const modelsUtils = {
             ongoingActionRequestCode: actionSlug,
           };
         } else {
-          errorMessage = "An error occured";
+          errorMessage = t("An error occured");
           if (response && response.response && response.response.data && response.response.data.message) {
-            errorMessage = response.response.data.message;
+            errorMessage = t(response.response.data.message);
           } else if (
             response &&
             response.response &&
@@ -337,7 +338,7 @@ const modelsUtils = {
             response.response.data.code &&
             response.response.data.code === "not_authorized"
           ) {
-            errorMessage = "You are not authorized to execute this action";
+            errorMessage = t("You are not authorized to execute this action");
           }
         }
 

@@ -3,6 +3,7 @@ import { Avatar, cn } from "@/ui";
 
 import BrandMark from "../brand/BrandMark";
 import { BRAND_NAME, BRAND_URLS } from "../brand";
+import { t } from "@/i18n";
 
 // Page of the authentication (login): centered card on a light background.
 // app: { name, thumbnail } of the back-office (GET /auth/status), shown above the card
@@ -29,7 +30,7 @@ export const AuthLayout = ({ app, title, description, children, footer }) => (
         className="mt-8 flex items-center gap-1.5 text-xs text-muted no-underline hover:text-secondary"
       >
         <BrandMark size={14} />
-        Powered by {BRAND_NAME}
+        {t("Powered by {name}", { name: BRAND_NAME })}
       </a>
     </div>
   </div>

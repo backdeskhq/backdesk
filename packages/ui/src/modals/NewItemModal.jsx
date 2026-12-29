@@ -9,6 +9,7 @@ import modelsUtils from "../helpers/models";
 import utils from "../helpers/utils";
 import FieldEditor from "../forms/FieldEditor";
 import { Modal, ModalError, Spacer } from "./Modal";
+import { t } from "@/i18n";
 
 const getFields = (modelKeys, onlyRequired) =>
   (onlyRequired ? modelKeys.filter((key) => key.required === true) : modelKeys).map((field) => field.path);
@@ -59,7 +60,7 @@ const NewItemModal = ({ model, closeFn }) => {
     modelsUtils
       .saveModelEntry(model, params)
       .then(({ data: created }) => {
-        toast.success(`The ${modelsUtils.getName(model)} has been created`);
+        toast.success(t("The {name} has been created", { name: modelsUtils.getName(model) }));
         navigate(modelsUtils.getModelItemPath(model, created.id));
       })
       .catch((e) => {
@@ -74,7 +75,7 @@ const NewItemModal = ({ model, closeFn }) => {
   return (
     <Modal
       size="lg"
-      title={`New ${modelsUtils.getName(model)}`}
+      title={t("New {name}", { name: modelsUtils.getName(model) })}
       onClose={closeFn}
       onSubmit={submit}
       footer={
@@ -82,14 +83,14 @@ const NewItemModal = ({ model, closeFn }) => {
           {hasRequired && (
             <label className="flex cursor-pointer items-center gap-2 text-sm text-secondary">
               <Checkbox checked={onlyRequired} onCheckedChange={(checked) => setOnlyRequired(!!checked)} />
-              Only show the required fields
+              {t("Only show the required fields")}
             </label>
           )}
           <Spacer />
-          <Button onClick={closeFn}>Cancel</Button>
+          <Button onClick={closeFn}>{t("Cancel")}</Button>
           <Button type="submit" variant="primary" disabled={saving || !canSubmit}>
             {saving && <Loader2 className="animate-spin" aria-hidden="true" />}
-            Create
+            {t("Create")}
           </Button>
         </>
       }

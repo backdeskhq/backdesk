@@ -1,6 +1,7 @@
 import React from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { Button, Checkbox, Input, NativeSelect, SegmentedControl } from "@/ui";
+import { msg, t, tx } from "@/i18n";
 
 import api from "../helpers/api";
 import cacheHelper from "../helpers/cache";
@@ -10,10 +11,10 @@ import { FormRow, Modal, ModalError, Spacer } from "../modals/Modal";
 import { MCP_SERVER_NAME } from "../brand";
 
 const expirations = [
-  { value: "30", label: "30 days" },
-  { value: "90", label: "90 days" },
-  { value: "365", label: "1 year" },
-  { value: "", label: "Never" },
+  { value: "30", label: msg("30 days") },
+  { value: "90", label: msg("90 days") },
+  { value: "365", label: msg("1 year") },
+  { value: "", label: msg("Never") },
 ];
 
 // New agent key: name, models it can reach, read only or not, expiration; onCreated({ agent, token })
@@ -60,40 +61,42 @@ export const NewAgentKeyModal = ({ closeFn, onCreated }) => {
 
   return (
     <Modal
-      title="New agent key"
-      description="A key lets one AI agent reach this admin panel through its MCP server. Create one key per agent, so each can be revoked on its own."
+      title={t("New agent key")}
+      description={t(
+        "A key lets one AI agent reach this admin panel through its MCP server. Create one key per agent, so each can be revoked on its own."
+      )}
       onClose={closeFn}
       onSubmit={submit}
       footer={
         <>
           <Spacer />
-          <Button onClick={closeFn}>Cancel</Button>
+          <Button onClick={closeFn}>{t("Cancel")}</Button>
           <Button type="submit" variant="primary" disabled={saving || !valid}>
             {saving && <Loader2 className="animate-spin" aria-hidden="true" />}
-            Create the key
+            {t("Create the key")}
           </Button>
         </>
       }
     >
       <ModalError>{error}</ModalError>
       <div className="flex flex-col gap-4 pb-2">
-        <FormRow label="Name" htmlFor="agent-name" hint="Shown in the approvals and in the agent activity.">
+        <FormRow label={t("Name")} htmlFor="agent-name" hint={t("Shown in the approvals and in the agent activity.")}>
           <Input
             id="agent-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="ex: Support assistant"
+            placeholder={t("ex: Support assistant")}
             required
           />
         </FormRow>
-        <FormRow label="Models">
+        <FormRow label={t("Models")}>
           <SegmentedControl
-            aria-label="Models"
+            aria-label={t("Models")}
             value={scope}
             onChange={setScope}
             options={[
-              { value: "all", label: "All the models" },
-              { value: "selected", label: "Only some of them" },
+              { value: "all", label: t("All the models") },
+              { value: "selected", label: t("Only some of them") },
             ]}
           />
           {scope === "selected" && (
@@ -111,39 +114,43 @@ export const NewAgentKeyModal = ({ closeFn, onCreated }) => {
           )}
         </FormRow>
         <FormRow
-          label="Access"
+          label={t("Access")}
           hint={
             canWrite
-              ? "The agent reads the data and can ask to run your actions: a human approves each action before it runs. It never edits a record itself."
-              : "The agent can only read the data."
+              ? t(
+                  "The agent reads the data and can ask to run your actions: a human approves each action before it runs. It never edits a record itself."
+                )
+              : t("The agent can only read the data.")
           }
         >
           <SegmentedControl
-            aria-label="Access"
+            aria-label={t("Access")}
             value={canWrite ? "write" : "read"}
             onChange={(value) => setCanWrite(value === "write")}
             options={[
-              { value: "read", label: "Read only" },
-              { value: "write", label: "Read and propose actions" },
+              { value: "read", label: t("Read only") },
+              { value: "write", label: t("Read and propose actions") },
             ]}
           />
         </FormRow>
         {scope === "all" && (
           <FormRow
-            label="Free queries"
-            hint="The agent writes its own read-only queries (SQL, or an aggregation pipeline with MongoDB): joins and totals in one query. It can read every table and every column of your database, not only your models."
+            label={t("Free queries")}
+            hint={t(
+              "The agent writes its own read-only queries (SQL, or an aggregation pipeline with MongoDB): joins and totals in one query. It can read every table and every column of your database, not only your models."
+            )}
           >
             <label className="flex h-8 cursor-pointer items-center gap-2 text-sm text-foreground">
               <Checkbox checked={canQuery} onCheckedChange={(checked) => setCanQuery(checked === true)} />
-              Allow free read-only queries
+              {t("Allow free read-only queries")}
             </label>
           </FormRow>
         )}
-        <FormRow label="Expiration" htmlFor="agent-expiration">
+        <FormRow label={t("Expiration")} htmlFor="agent-expiration">
           <NativeSelect id="agent-expiration" className="self-start" value={expiresIn} onChange={(e) => setExpiresIn(e.target.value)}>
             {expirations.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.label)}
               </option>
             ))}
           </NativeSelect>
@@ -160,7 +167,7 @@ const mcpSnippets = (mcpUrl, token) => {
     {
       value: "json",
       label: "Cursor, Windsurf, VS Code",
-      hint: "Add this to the MCP settings of your editor (ex: ~/.cursor/mcp.json).",
+      hint: t("Add this to the MCP settings of your editor (ex: {path}).", { path: "~/.cursor/mcp.json" }),
       content: JSON.stringify(
         { mcpServers: { [MCP_SERVER_NAME]: { url: mcpUrl, headers: { Authorization: authorization } } } },
         null,
@@ -170,13 +177,16 @@ const mcpSnippets = (mcpUrl, token) => {
     {
       value: "claude_code",
       label: "Claude Code",
-      hint: "Run this command in your terminal.",
+      hint: t("Run this command in your terminal."),
       content: `claude mcp add --transport http ${MCP_SERVER_NAME} ${mcpUrl} --header "Authorization: ${authorization}"`,
     },
     {
       value: "claude_desktop",
       label: "Claude Desktop",
-      hint: "Add this to claude_desktop_config.json (it uses the mcp-remote bridge).",
+      hint: t("Add this to {file} (it uses the {bridge} bridge).", {
+        file: "claude_desktop_config.json",
+        bridge: "mcp-remote",
+      }),
       content: JSON.stringify(
         {
           mcpServers: {
@@ -203,13 +213,13 @@ export const AgentKeyCreatedModal = ({ created, mcpUrl, closeFn }) => {
   return (
     <Modal
       size="lg"
-      title={`Agent key created: ${created.agent.name}`}
+      title={t("Agent key created: {name}", { name: created.agent.name })}
       onClose={closeFn}
       footer={
         <>
           <Spacer />
           <Button variant="primary" onClick={closeFn}>
-            I have copied the token
+            {t("I have copied the token")}
           </Button>
         </>
       }
@@ -218,24 +228,26 @@ export const AgentKeyCreatedModal = ({ created, mcpUrl, closeFn }) => {
         <div className="flex gap-2 rounded-md border border-solid border-warning/40 bg-warning/10 px-3 py-2 text-sm text-foreground">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
           <span>
-            This token is shown <b className="font-medium">only once</b>: only its hash is stored. Copy it now and keep
-            it in a safe place.
+            {tx(
+              "This token is shown {once}: only its hash is stored. Copy it now and keep it in a safe place.",
+              { once: <b className="font-medium">{t("only once")}</b> }
+            )}
           </span>
         </div>
-        <FormRow label="Agent token">
-          <CopyField value={created.token} label="the agent token" />
+        <FormRow label={t("Agent token")}>
+          <CopyField value={created.token} label={t("the agent token")} />
         </FormRow>
-        <FormRow label="MCP endpoint">
-          <CopyField value={mcpUrl} label="the MCP endpoint" />
+        <FormRow label={t("MCP endpoint")}>
+          <CopyField value={mcpUrl} label={t("the MCP endpoint")} />
         </FormRow>
-        <FormRow label="Connect your agent" hint={snippet.hint}>
+        <FormRow label={t("Connect your agent")} hint={snippet.hint}>
           <SegmentedControl
-            aria-label="MCP client"
+            aria-label={t("MCP client")}
             value={client}
             onChange={setClient}
             options={snippets.map(({ value, label }) => ({ value, label }))}
           />
-          <CopyField multiline value={snippet.content} label="the configuration" className="mt-1" />
+          <CopyField multiline value={snippet.content} label={t("the configuration")} className="mt-1" />
         </FormRow>
       </div>
     </Modal>

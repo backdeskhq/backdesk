@@ -4,6 +4,7 @@ import ReactAsyncSelect from "react-select/async";
 import ReactCreatableSelect from "react-select/creatable";
 import { ChevronDown } from "lucide-react";
 import { InDialogContext } from "./dialog";
+import { t } from "../i18n";
 
 // Searchable select of the design system (react-select 5, styled with the design tokens)
 // <Select options={[{ value, label }]} value={option} onChange={option => …} />
@@ -81,6 +82,11 @@ const makeSelect = (Component, defaults = {}) =>
         {...useMenuProps()}
         menuPlacement="auto"
         classNamePrefix="am-select"
+        // The texts react-select writes itself, a screen can still give its own
+        placeholder={t("Select...")}
+        noOptionsMessage={() => t("No options")}
+        loadingMessage={() => t("Loading...")}
+        formatCreateLabel={(input) => t("Create \"{value}\"", { value: input })}
         {...defaults}
         {...props}
         styles={{ ...styles, ...customStyles }}
