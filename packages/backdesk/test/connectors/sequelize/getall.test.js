@@ -133,6 +133,47 @@ describe('filter on several values', () => {
   });
 });
 
+describe('filters on dates and ranges', () => {
+  const one = (field, operator, value) => ({ filters: { operator: 'and', list: [{ field, operator, value }] } });
+
+  it('is_between keeps both bounds: numbers, days of a date and time column, date-only columns', async () => {
+    expect(sortedIds(await getAll('customers', one('mrr', 'is_between', [5000, 7500])))).toEqual([1, 5]);
+    // Days are whole days: the 20th at 08:30 and the 25th at 23:30 are inside
+    expect(sortedIds(await getAll('customers', one('signupDate', 'is_between', ['2024-02-19', '2024-02-27'])))).toEqual([2, 3]);
+    expect(sortedIds(await getAll('customers', one('trialEndsOn', 'is_between', ['2024-03-10', '2024-03-19'])))).toEqual([3, 4]);
+    // Instants are compared as they are
+    expect(sortedIds(await getAll('customers', one('signupDate', 'is_between', ['2024-01-15T09:00:00Z', '2024-01-15T11:00:00Z'])))).toEqual([1]);
+    for (const value of ['2024-01-01', ['2024-01-01'], ['2024-01-01', '2024-02-01', '2024-03-01'], [null, '2024-02-01']]) {
+      expect((await getAll('customers', one('signupDate', 'is_between', value))).status).toBe(403);
+    }
+  });
+
+  it('a day on a date and time column is the whole day, not its first instant', async () => {
+    // Customer 1 signed up on the 15th at 10:00
+    expect(sortedIds(await getAll('customers', one('signupDate', 'is', '2024-01-15')))).toEqual([1]);
+    expect(sortedIds(await getAll('customers', one('signupDate', 'is_not', '2024-01-15')))).toEqual([2, 3, 4, 5, 6]);
+    // After the 15th starts the day after; before the 15th ends the day before
+    expect(sortedIds(await getAll('customers', one('signupDate', 'is_after', '2024-01-15')))).toEqual([2, 3, 4, 5]);
+    expect(sortedIds(await getAll('customers', one('signupDate', 'is_before', '2024-01-15')))).toEqual([]);
+  });
+
+  it('periods that include today', async () => {
+    // Events: 1 today, 2 yesterday, 4 the previous month, 5 the previous year, 6 three years ago, 8 without date
+    for (const field of ['happenedAt', 'happenedOn']) {
+      const last7 = sortedIds(await getAll('events', one(field, 'is_in_last_7_days')));
+      expect(last7).toEqual(expect.arrayContaining([1, 2]));
+      [5, 6, 7, 8].forEach(id => expect(last7).not.toContain(id));
+      expect(sortedIds(await getAll('events', one(field, 'is_in_last_30_days')))).toEqual(expect.arrayContaining([1, 2]));
+      for (const operator of ['is_in_current_week', 'is_in_current_month', 'is_in_current_year']) {
+        const ids = sortedIds(await getAll('events', one(field, operator)));
+        expect(ids).toContain(1);
+        [5, 6, 8].forEach(id => expect(ids).not.toContain(id));
+      }
+      expect(sortedIds(await getAll('events', one(field, 'is_in_current_month')))).not.toContain(4);
+    }
+  });
+});
+
 describe('search', () => {
   it('searches in the text fields, whatever the case', async () => {
     expect(sortedIds(await getAll('customers', { search: 'ACME' }))).toEqual([1]);

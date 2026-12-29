@@ -75,4 +75,6 @@ export default {
   "To confirm it is you, we send a code to {email}.": "为确认是您本人，我们会向 {email} 发送验证码。",
   "Code received by email": "邮箱收到的验证码",
   "Your password": "您的密码",
+  // Range of dates
+  "Add a time": "添加时间",
 };

@@ -104,6 +104,20 @@ describe('CRUD on the Mongoose connector', () => {
     expect((await owner.get('/admin/api/models/orders').query(oneOf('pending'))).status).toBe(400);
     expect((await owner.get('/admin/api/models/orders').query(oneOf([]))).status).toBe(400);
 
+    // Between two values, a whole day on a date field, and a period: the orders were all created today
+    const where = (field, operator, value) => ({ filters: JSON.stringify({ operator: 'and', list: [{ field, operator, value }] }) });
+    const refs = async query => (await owner.get('/admin/api/models/orders').query(query)).body.data.map(o => o.reference).sort();
+    expect(await refs(where('total', 'is_between', [30, 50]))).toEqual(['ORD-2', 'ORD-3']);
+    const pad = number => String(number).padStart(2, '0');
+    const now = new Date();
+    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    expect(await refs(where('created_at', 'is', today))).toHaveLength(4);
+    expect(await refs(where('created_at', 'is_not', today))).toHaveLength(0);
+    expect(await refs(where('created_at', 'is_between', [today, today]))).toHaveLength(4);
+    expect(await refs(where('created_at', 'is_in_last_7_days'))).toHaveLength(4);
+    expect(await refs(where('created_at', 'is_in_current_month'))).toHaveLength(4);
+    expect((await owner.get('/admin/api/models/orders').query(where('total', 'is_between', [30]))).status).toBe(400);
+
     // The orders of "Ada Lovelace": found by the name the list shows for the customer
     const byReference = await owner.get('/admin/api/models/orders').query({ search: 'lovelace' });
     expect(byReference.body.data.map(o => o.reference).sort()).toEqual(['ORD-1', 'ORD-2']);

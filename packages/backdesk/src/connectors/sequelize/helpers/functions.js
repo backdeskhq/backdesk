@@ -48,13 +48,13 @@ const DATABASES = {
 };
 
 const FILTER_OPERATORS = [
-  'is', 'is_not', 'is_one_of',
+  'is', 'is_not', 'is_one_of', 'is_between',
   'is_true', 'is_false',
   'is_present', 'is_blank',
   'starts_with', 'ends_with', 'contains', 'not_contains',
   'is_greater_than', 'is_less_than',
   'is_before', 'is_after',
-  'is_today', 'was_yesterday', 'was_in_previous_week', 'was_in_previous_month', 'was_in_previous_year'
+  ...dayjs.PERIOD_OPERATORS
 ];
 
 // "2024-03-05", "2024-03-05T12:00", "2024-03-05 12:00:00.000Z", "2024-03-05T12:00:00+02:00"
@@ -757,30 +757,20 @@ module.exports = _conf => {
     return type === 'DateOnly' ? date.format('YYYY-MM-DD') : date.toDate();
   };
 
+  // The bounds of a period ("today", "this month"…), as the column wants them
   const getPeriod = (operator, type) => {
-    let start;
-    let end;
-    if (operator === 'is_today') {
-      start = dayjs().startOf('day');
-      end = dayjs().endOf('day');
-    }
-    else if (operator === 'was_yesterday') {
-      start = dayjs().subtract(1, 'day').startOf('day');
-      end = dayjs().subtract(1, 'day').endOf('day');
-    }
-    else if (operator === 'was_in_previous_week') {
-      start = dayjs().subtract(1, 'week').startOf('week');
-      end = dayjs().subtract(1, 'week').endOf('week');
-    }
-    else if (operator === 'was_in_previous_month') {
-      start = dayjs().subtract(1, 'month').startOf('month');
-      end = dayjs().subtract(1, 'month').endOf('month');
-    }
-    else {
-      start = dayjs().subtract(1, 'year').startOf('year');
-      end = dayjs().subtract(1, 'year').endOf('year');
-    }
+    const [start, end] = dayjs.period(operator);
     return [getDateBound(start, type), getDateBound(end, type)];
+  };
+
+  // On a date and time column, a day written without a time ("2026-12-05") is the whole day (of the
+  // server). -> [start, end] as Date, or null for anything else (a date-only column, a value with a time)
+  const getDayBounds = (value, type) => {
+    if (type !== 'Date' || !dayjs.isDay(value)) {
+      return null;
+    }
+    const [start, end] = dayjs.dayBounds(value);
+    return [start.toDate(), end.toDate()];
   };
 
   const constructRule = (model, rule, properties) => {
@@ -798,8 +788,10 @@ module.exports = _conf => {
     // Only scalar values: an object would be read by Sequelize as a condition.
     // `is_one_of` takes a list of them.
     const isScalarValue = value => value === null || typeof value !== 'object';
-    if (operator === 'is_one_of') {
-      if (!Array.isArray(rule.value) || !rule.value.length || !rule.value.every(value => value !== null && isScalarValue(value))) {
+    if (operator === 'is_one_of' || operator === 'is_between') {
+      const valid = Array.isArray(rule.value) && rule.value.length > 0 && rule.value.every(value => value !== null && isScalarValue(value)) &&
+        (operator === 'is_one_of' || (rule.value.length === 2 && !rule.value.some(isBlankValue)));
+      if (!valid) {
         throw new QueryError(`Invalid values for the field "${field}"`);
       }
     }
@@ -818,6 +810,31 @@ module.exports = _conf => {
       }
       return rule.value;
     };
+
+    // A day on a date and time column: the whole day, not its first instant
+    const day = ['is', 'is_not', 'is_before', 'is_after'].includes(operator) ? getDayBounds(rule.value, type) : null;
+    if (day && operator === 'is') {
+      return { [field]: { [Op.gte]: day[0], [Op.lte]: day[1] } };
+    }
+    if (day && operator === 'is_not') {
+      return { [field]: { [Op.or]: [{ [Op.lt]: day[0] }, { [Op.gt]: day[1] }, isNull] } };
+    }
+    if (day) {
+      return { [field]: operator === 'is_before' ? { [Op.lt]: day[0] } : { [Op.gt]: day[1] } };
+    }
+
+    // Between two values, both included: numbers, dates and texts
+    if (operator === 'is_between') {
+      const [from, to] = rule.value;
+      const fromDay = getDayBounds(from, type);
+      const toDay = getDayBounds(to, type);
+      return {
+        [field]: {
+          [Op.gte]: fromDay ? fromDay[0] : castValue(from, type, field),
+          [Op.lte]: toDay ? toDay[1] : castValue(to, type, field)
+        }
+      };
+    }
 
     // Equality (a null value means "is null")
     if (operator === 'is') {
@@ -878,7 +895,7 @@ module.exports = _conf => {
       return { [field]: { [Op.gt]: toDate(requireValue(), field, type) } };
     }
 
-    // is_today, was_yesterday, was_in_previous_week, was_in_previous_month, was_in_previous_year
+    // The periods: is_today, is_in_last_7_days, is_in_current_month, was_in_previous_year…
     const [start, end] = getPeriod(operator, type);
     return { [field]: { [Op.gte]: start, [Op.lte]: end } };
   };

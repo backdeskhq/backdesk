@@ -43,7 +43,7 @@ module.exports = _conf => {
     if (filters) {
       fnHelper.assertFiltersAllowed(currentModel, filters);
     }
-    const match = (filters && fnHelper.constructQuery(filters)) || {};
+    const match = (filters && fnHelper.constructQuery(filters, currentModel)) || {};
     const accumulator = operation === 'count' ? { $sum: 1 } : { [`$${operation}`]: `$${field}` };
     const pipeline = [{ $match: match }];
     // Counting the records that have a value for the field

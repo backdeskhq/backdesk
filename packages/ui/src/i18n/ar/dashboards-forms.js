@@ -85,4 +85,6 @@ export default {
     "للتأكد من هويتك، نرسل رمزًا إلى {email}.",
   "Code received by email": "الرمز المستلَم عبر البريد الإلكتروني",
   "Your password": "كلمة مرورك",
+  // Range of dates
+  "Add a time": "إضافة وقت",
 };

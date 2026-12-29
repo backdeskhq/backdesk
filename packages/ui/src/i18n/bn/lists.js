@@ -85,4 +85,11 @@ export default {
   "is one of": "এগুলোর যেকোনো একটি",
   "{count} item has been exported": ["{count}টি আইটেম এক্সপোর্ট করা হয়েছে", "{count}টি আইটেম এক্সপোর্ট করা হয়েছে"],
   "Only the first {count} items have been exported": "শুধু প্রথম {count}টি আইটেম এক্সপোর্ট করা হয়েছে",
+  // Ranges and periods of a filter
+  "is between": "এর মধ্যে",
+  "is in the last 7 days": "গত 7 দিনের মধ্যে",
+  "is in the last 30 days": "গত 30 দিনের মধ্যে",
+  "is this week": "এই সপ্তাহে",
+  "is this month": "এই মাসে",
+  "is this year": "এই বছরে",
 };

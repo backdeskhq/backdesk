@@ -605,7 +605,16 @@ What the server does differently from, or in addition to, the contract above.
 - `search` also finds the records whose referenced record matches, by the fields that label it
   (the name the list shows for the reference): one more query per reference column, at most 500
   referenced records each. The id of a referenced record is not searched.
-- `is_one_of` is the only operator whose `value` is a list: 1 to 100 scalars, none null.
+- `is_one_of` takes a list as `value` (1 to 100 scalars, none null) and `is_between` its two
+  bounds, both included (`[from, to]`: numbers, dates, texts).
+- Dates (`src/dates.js`). A day written without a time (`"2026-12-05"`) on a date and time field
+  is the whole day: `is` and `is_not` compare the day, `is_before` stops before it starts,
+  `is_after` starts after it ends, and `is_between` goes from the start of the first day to the
+  end of the last. A value with a time is compared as an instant. The periods without value are
+  `is_today`, `was_yesterday`, `is_in_last_7_days`, `is_in_last_30_days` (today included),
+  `is_in_current_week` / `_month` / `_year` and `was_in_previous_week` / `_month` / `_year`.
+  Days and periods are the ones of the server (its time zone), and a week runs from Monday to
+  Sunday (ISO 8601). The UI sends a day as `YYYY-MM-DD`, never as an instant of the browser.
 - `POST /models/:model/export_csv` takes `{ data: { ids } }` (the selected records) or
   `{ data: { all: true, search?, filters?, segment?, fields? } }`: every record of a list as it
   is searched, filtered and cut by a segment. The server pages through the list itself

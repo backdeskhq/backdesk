@@ -85,4 +85,11 @@ export default {
   "is one of": "इनमें से एक है",
   "{count} item has been exported": ["{count} आइटम एक्सपोर्ट किया गया", "{count} आइटम एक्सपोर्ट किए गए"],
   "Only the first {count} items have been exported": "केवल पहले {count} आइटम एक्सपोर्ट किए गए",
+  // Ranges and periods of a filter
+  "is between": "के बीच है",
+  "is in the last 7 days": "पिछले 7 दिनों में है",
+  "is in the last 30 days": "पिछले 30 दिनों में है",
+  "is this week": "इस सप्ताह है",
+  "is this month": "इस महीने है",
+  "is this year": "इस वर्ष है",
 };

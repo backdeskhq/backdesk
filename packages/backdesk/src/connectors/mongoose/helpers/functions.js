@@ -222,15 +222,48 @@ module.exports = _conf => {
     return string.toLowerCase().replace(/\W/g, '');
   };
 
-  const queryRule = rule => {
+  // Is the field a date of the schema? (dates are compared as Date objects, and a day is a whole day)
+  const isDateField = (model, field) => {
+    const path = model && model.schema && model.schema.paths ? model.schema.paths[field] : null;
+    return !!path && path.instance === 'Date';
+  };
+
+  // `model`: the model the filters are about, for what depends on the type of a field
+  const queryRule = (rule, model = null) => {
     if (rule.type === 'group') {
-      return queryRuleSet(rule);
+      return queryRuleSet(rule, model);
     }
     let q = {};
     if (!rule || !isSafeFilterField(rule.field)) {
       return q;
     }
-    if (rule.operator === 'is') {
+    const isDate = isDateField(model, rule.field);
+    // A day written without a time ("2026-12-05") on a date field is the whole day (of the server)
+    const day = isDate && dayjs.isDay(rule.value) ? dayjs.dayBounds(rule.value).map(bound => bound.toDate()) : null;
+    if (day && rule.operator === 'is') {
+      q[rule.field] = { $gte: day[0], $lte: day[1] };
+    }
+    else if (day && rule.operator === 'is_not') {
+      q[rule.field] = { $not: { $gte: day[0], $lte: day[1] } };
+    }
+    else if (day && rule.operator === 'is_before') {
+      q[rule.field] = { $lt: day[0] };
+    }
+    else if (day && rule.operator === 'is_after') {
+      q[rule.field] = { $gt: day[1] };
+    }
+    // Between two values, both included
+    else if (rule.operator === 'is_between') {
+      const bounds = Array.isArray(rule.value) && rule.value.length === 2 ? rule.value : [null, null];
+      const bound = (value, index) => {
+        if (!isDate) {
+          return value;
+        }
+        return dayjs.isDay(value) ? dayjs.dayBounds(value)[index].toDate() : dayjs(value).toDate();
+      };
+      q[rule.field] = { $gte: bound(bounds[0], 0), $lte: bound(bounds[1], 1) };
+    }
+    else if (rule.operator === 'is') {
       q[rule.field] = { $eq: toObjectIdIfPossible(rule.value) };
     }
     else if (rule.operator === 'is_not') {
@@ -248,35 +281,10 @@ module.exports = _conf => {
       // In order that aggregate queries to work well
       q[rule.field] = { $gt: dayjs(rule.value).toDate() };
     }
-    else if (rule.operator === 'is_today') {
-      q[rule.field] = {
-        $gte: dayjs().startOf('day').toDate(),
-        $lte: dayjs().endOf('day').toDate()
-      };
-    }
-    else if (rule.operator === 'was_yesterday') {
-      q[rule.field] = {
-        $gte: dayjs().startOf('day').subtract(1, 'day').toDate(),
-        $lte: dayjs().endOf('day').subtract(1, 'day').toDate()
-      };
-    }
-    else if (rule.operator === 'was_in_previous_week') {
-      q[rule.field] = {
-        $gte: dayjs().subtract(1, 'week').startOf('week').toDate(),
-        $lte: dayjs().subtract(1, 'week').endOf('week').toDate()
-      };
-    }
-    else if (rule.operator === 'was_in_previous_month') {
-      q[rule.field] = {
-        $gte: dayjs().subtract(1, 'month').startOf('month').toDate(),
-        $lte: dayjs().subtract(1, 'month').endOf('month').toDate()
-      };
-    }
-    else if (rule.operator === 'was_in_previous_year') {
-      q[rule.field] = {
-        $gte: dayjs().subtract(1, 'year').startOf('year').toDate(),
-        $lte: dayjs().subtract(1, 'year').endOf('year').toDate()
-      };
+    // The periods: is_today, is_in_last_7_days, is_in_current_month, was_in_previous_year…
+    else if (dayjs.isPeriod(rule.operator)) {
+      const [start, end] = dayjs.period(rule.operator);
+      q[rule.field] = { $gte: start.toDate(), $lte: end.toDate() };
     }
     // Number
     else if (rule.operator === 'is_greater_than') {
@@ -319,7 +327,7 @@ module.exports = _conf => {
     return q;
   };
 
-  const queryRuleSet = ruleSet => {
+  const queryRuleSet = (ruleSet, model = null) => {
     const conditions = {
       'and': '$and',
       'or': '$or'
@@ -327,7 +335,7 @@ module.exports = _conf => {
 
     return {
       [conditions[ruleSet.operator]]: ruleSet.list.map(
-        rule => rule.list ? queryRuleSet(rule) : queryRule(rule)
+        rule => rule.list ? queryRuleSet(rule, model) : queryRule(rule, model)
       )
     }
   };
@@ -336,9 +344,9 @@ module.exports = _conf => {
     return +parseFloat(value).toFixed(dp);
   };
 
-  const constructQuery = jsonQuery => {
+  const constructQuery = (jsonQuery, model = null) => {
     if (jsonQuery.operator && jsonQuery.list && jsonQuery.list.length) {
-      return queryRuleSet(jsonQuery);
+      return queryRuleSet(jsonQuery, model);
     }
     return null;
   };

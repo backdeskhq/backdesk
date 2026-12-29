@@ -78,4 +78,6 @@ export default {
     "Para confirmar que eres tú, enviamos un código a {email}.",
   "Code received by email": "Código recibido por correo",
   "Your password": "Tu contraseña",
+  // Range of dates
+  "Add a time": "Añadir hora",
 };

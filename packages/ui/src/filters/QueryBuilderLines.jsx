@@ -19,6 +19,8 @@ import cacheHelper from "../helpers/cache";
 import modelsUtils from "../helpers/models";
 import utils from "../helpers/utils";
 import DateTimeInput from "../forms/DateTimeInput";
+import DateRangeInput from "../forms/DateRangeInput";
+import dayjs from "../helpers/dates";
 import RefSelect from "../forms/RefSelect";
 import { t, msg } from "@/i18n";
 
@@ -32,6 +34,8 @@ const operatorList = _.keyBy(
     { value: "is_not", label: msg("is not"), needValueField: true },
     // Several values at once: its value is a list
     { value: "is_one_of", label: msg("is one of"), needValueField: true },
+    // Two bounds, both included: its value is [from, to]
+    { value: "is_between", label: msg("is between"), needValueField: true },
 
     { value: "is_present", label: msg("is present"), needValueField: false },
     { value: "is_blank", label: msg("is blank"), needValueField: false },
@@ -51,6 +55,11 @@ const operatorList = _.keyBy(
     { value: "is_after", label: msg("is after"), needValueField: true },
     { value: "is_today", label: msg("is today"), needValueField: false },
     { value: "was_yesterday", label: msg("was yesterday"), needValueField: false },
+    { value: "is_in_last_7_days", label: msg("is in the last 7 days"), needValueField: false },
+    { value: "is_in_last_30_days", label: msg("is in the last 30 days"), needValueField: false },
+    { value: "is_in_current_week", label: msg("is this week"), needValueField: false },
+    { value: "is_in_current_month", label: msg("is this month"), needValueField: false },
+    { value: "is_in_current_year", label: msg("is this year"), needValueField: false },
     { value: "was_in_previous_week", label: msg("was in previous week"), needValueField: false },
     { value: "was_in_previous_month", label: msg("was in previous month"), needValueField: false },
     { value: "was_in_previous_year", label: msg("was in previous year"), needValueField: false },
@@ -72,8 +81,20 @@ export const operatorNeedsValue = (operator) => doesOperatorNeedValueField(opera
 // A filter is applied once it has a field, an operator and, when the operator needs one, a value
 const hasValue = (value) =>
   Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null && value !== "";
-const isComplete = (line) =>
-  !!line.field && !!line.operator && (!doesOperatorNeedValueField(line.operator) || hasValue(line.value));
+// "is between" needs its two bounds
+const hasBounds = (value) => Array.isArray(value) && value.length === 2 && value.every((bound) => hasValue(bound));
+const isComplete = (line) => {
+  if (!line.field || !line.operator) {
+    return false;
+  }
+  if (line.operator === "is_between") {
+    return hasBounds(line.value);
+  }
+  return !doesOperatorNeedValueField(line.operator) || hasValue(line.value);
+};
+
+// A day as the filters send it ("2026-12-05"): the day the user picked, whatever the time zone
+const toDay = (date) => (date ? dayjs(date).format("YYYY-MM-DD") : "");
 
 // The filters to apply: the incomplete lines and the groups left empty are dropped
 export const cleanFilters = (data) => ({
@@ -157,6 +178,7 @@ const getOperators = (currentField) => {
       operatorList.is,
       operatorList.is_not,
       operatorList.is_one_of,
+      operatorList.is_between,
       operatorList.is_greater_than,
       operatorList.is_less_than,
       operatorList.is_present,
@@ -166,10 +188,16 @@ const getOperators = (currentField) => {
     return [
       operatorList.is,
       operatorList.is_not,
+      operatorList.is_between,
       operatorList.is_before,
       operatorList.is_after,
       operatorList.is_today,
       operatorList.was_yesterday,
+      operatorList.is_in_last_7_days,
+      operatorList.is_in_last_30_days,
+      operatorList.is_in_current_week,
+      operatorList.is_in_current_month,
+      operatorList.is_in_current_year,
       operatorList.was_in_previous_week,
       operatorList.was_in_previous_month,
       operatorList.was_in_previous_year,
@@ -244,6 +272,45 @@ const QueryBuilderLines = ({ modelSlug, data, onChange, level = 1, focusFirst = 
     }
 
     const autoFocus = focus?.key === key && focus.on === "value";
+
+    const isDate = currentField.type === "Date" || currentField.type === "DateOnly";
+
+    // "is between": two bounds, both included. Dates are days (the whole day on a date and time field),
+    // picked in one calendar; numbers are typed in two inputs
+    if (line.operator === "is_between" && isDate) {
+      // One field for the two days: the calendar closes once both are clicked
+      return (
+        <DateRangeInput
+          value={Array.isArray(line.value) ? line.value : null}
+          // A time only makes sense on a date and time field
+          allowTime={currentField.type === "Date"}
+          onChange={(range) => updateLine(key, { value: range })}
+          autoFocus={autoFocus}
+        />
+      );
+    }
+    if (line.operator === "is_between") {
+      const bounds = Array.isArray(line.value) ? line.value : ["", ""];
+      const setBound = (index, bound) => updateLine(key, { value: index === 0 ? [bound, bounds[1] ?? ""] : [bounds[0] ?? "", bound] });
+      const input = (index) => (
+        <Input
+          type="number"
+          step="any"
+          name={index === 0 ? "from" : "to"}
+          value={bounds[index] ?? ""}
+          onChange={(e) => setBound(index, e.target.value)}
+          placeholder={t("Enter a number")}
+          autoFocus={index === 0 && autoFocus}
+        />
+      );
+      return (
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">{input(0)}</div>
+          <span className="text-sm text-muted">{t("and")}</span>
+          <div className="min-w-0 flex-1">{input(1)}</div>
+        </div>
+      );
+    }
 
     // "is one of": several values, picked in the list of an enum or typed one by one
     if (line.operator === "is_one_of") {
@@ -326,10 +393,16 @@ const QueryBuilderLines = ({ modelSlug, data, onChange, level = 1, focusFirst = 
       );
     } else if (currentField.type === "Date" || currentField.type === "DateOnly") {
       return (
+        // "is" and "is not" are about a day, also on a date and time field (the whole day); "is before"
+        // and "is after" take a time there. A day is sent as "2026-12-05", not as an instant of the browser.
         <DateTimeInput
           value={line.value || null}
-          withTime={currentField.type === "Date"}
-          onChange={(date) => updateLine(key, { value: date })}
+          withTime={currentField.type === "Date" && !["is", "is_not"].includes(line.operator)}
+          onChange={(date) =>
+            updateLine(key, {
+              value: currentField.type === "DateOnly" || ["is", "is_not"].includes(line.operator) ? toDay(date) : date,
+            })
+          }
           autoFocus={autoFocus}
         />
       );
@@ -420,7 +493,15 @@ const QueryBuilderLines = ({ modelSlug, data, onChange, level = 1, focusFirst = 
               />
             </div>
           )}
-          {showValue && <div key={`${line.field}-${line.operator}`}>{valueField(line, key)}</div>}
+          {showValue && (
+            <div
+              key={`${line.field}-${line.operator}`}
+              // The two bounds of "is between" take a row of their own: two dates do not fit beside the operator
+              className={cn(line.operator === "is_between" && "col-span-2 md:col-span-3")}
+            >
+              {valueField(line, key)}
+            </div>
+          )}
         </div>
       </LineLayout>
     );

@@ -20,7 +20,7 @@ class ToolError extends Error {
 
 const FILTERS_SCHEMA = {
   type: 'object',
-  description: 'Structured filters. { operator: "and"|"or", list: [ { field, operator, value } | nested group ] }. Operators: is, is_not, is_one_of (value: an array), is_before, is_after, is_today, was_yesterday, was_in_previous_week, was_in_previous_month, was_in_previous_year, is_greater_than, is_less_than, is_true, is_false, is_present, is_blank, starts_with, ends_with, contains, not_contains.',
+  description: 'Structured filters. { operator: "and"|"or", list: [ { field, operator, value } | nested group ] }. Operators: is, is_not, is_one_of (value: an array), is_between (value: [from, to], both included), is_before, is_after, is_today, was_yesterday, is_in_last_7_days, is_in_last_30_days, is_in_current_week, is_in_current_month, is_in_current_year, was_in_previous_week, was_in_previous_month, was_in_previous_year, is_greater_than, is_less_than, is_true, is_false, is_present, is_blank, starts_with, ends_with, contains, not_contains.',
   properties: {
     operator: { type: 'string', enum: ['and', 'or'] },
     list: { type: 'array', items: { type: 'object' } }

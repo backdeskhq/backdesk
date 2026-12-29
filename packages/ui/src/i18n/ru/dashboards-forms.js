@@ -83,4 +83,6 @@ export default {
     "Чтобы убедиться, что это вы, мы отправим код на адрес {email}.",
   "Code received by email": "Код из письма",
   "Your password": "Ваш пароль",
+  // Range of dates
+  "Add a time": "Указать время",
 };

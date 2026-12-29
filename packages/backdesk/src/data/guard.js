@@ -1,10 +1,13 @@
 // Input guards of the data API (ex adminmate-express-core/src/middlewares/guard.js),
 // plus a strict validation of the filters tree, which the legacy let through as is.
 const qs = require('qs');
+const { PERIOD_OPERATORS } = require('../dates');
 
 const FILTER_OPERATORS = [
-  'is', 'is_not', 'is_one_of',
-  'is_before', 'is_after', 'is_today', 'was_yesterday', 'was_in_previous_week', 'was_in_previous_month', 'was_in_previous_year',
+  'is', 'is_not', 'is_one_of', 'is_between',
+  'is_before', 'is_after',
+  // The periods (is_today, is_in_last_7_days, was_in_previous_month…): one list, in src/dates.js
+  ...PERIOD_OPERATORS,
   'is_greater_than', 'is_less_than',
   'is_true', 'is_false',
   'is_present', 'is_blank',
@@ -75,6 +78,12 @@ const isValidFilters = filters => {
         const valid = Array.isArray(values) && values.length > 0 && values.length <= MAX_FILTER_VALUES &&
           values.every(value => isScalar(value) && value !== null && (typeof value !== 'string' || value.length <= MAX_FILTER_VALUE_LENGTH));
         return valid;
+      }
+      // `is_between` takes its two bounds, both included: [from, to]
+      if (rule.operator === 'is_between') {
+        const bounds = rule.value;
+        return Array.isArray(bounds) && bounds.length === 2 &&
+          bounds.every(value => ['string', 'number'].includes(typeof value) && value !== '' && String(value).length <= MAX_FILTER_VALUE_LENGTH);
       }
       if (typeof rule.value !== 'undefined' && !isScalar(rule.value)) {
         return false;

@@ -84,7 +84,7 @@ module.exports = _conf => {
       catch(e) {
         return res.status(403).json({ message: e.message });
       }
-      const filtersQuery = fnHelper.constructQuery(filters);
+      const filtersQuery = fnHelper.constructQuery(filters, currentModel);
       if (filtersQuery) {
         queriesArray.push(filtersQuery);
       }

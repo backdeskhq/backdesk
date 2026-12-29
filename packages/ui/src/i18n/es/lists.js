@@ -85,4 +85,11 @@ export default {
   "is one of": "es uno de",
   "{count} item has been exported": ["{count} elemento exportado", "{count} elementos exportados"],
   "Only the first {count} items have been exported": "Solo se exportaron los primeros {count} elementos",
+  // Ranges and periods of a filter
+  "is between": "está entre",
+  "is in the last 7 days": "está en los últimos 7 días",
+  "is in the last 30 days": "está en los últimos 30 días",
+  "is this week": "es esta semana",
+  "is this month": "es este mes",
+  "is this year": "es este año",
 };

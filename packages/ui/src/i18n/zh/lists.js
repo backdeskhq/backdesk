@@ -84,4 +84,11 @@ export default {
   "is one of": "属于其中之一",
   "{count} item has been exported": {"other": "已导出 {count} 条记录"},
   "Only the first {count} items have been exported": "仅导出了前 {count} 条记录",
+  // Ranges and periods of a filter
+  "is between": "介于",
+  "is in the last 7 days": "在最近 7 天内",
+  "is in the last 30 days": "在最近 30 天内",
+  "is this week": "在本周",
+  "is this month": "在本月",
+  "is this year": "在今年",
 };

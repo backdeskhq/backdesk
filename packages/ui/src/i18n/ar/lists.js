@@ -110,4 +110,11 @@ export default {
   "is one of": "أحد القيم التالية",
   "{count} item has been exported": {"zero": "لم يُصدَّر أي عنصر", "one": "تم تصدير عنصر واحد", "two": "تم تصدير عنصرين", "few": "تم تصدير {count} عناصر", "many": "تم تصدير {count} عنصرًا", "other": "تم تصدير {count} عنصر"},
   "Only the first {count} items have been exported": "تم تصدير أول {count} عنصر فقط",
+  // Ranges and periods of a filter
+  "is between": "بين",
+  "is in the last 7 days": "خلال آخر 7 أيام",
+  "is in the last 30 days": "خلال آخر 30 يومًا",
+  "is this week": "هذا الأسبوع",
+  "is this month": "هذا الشهر",
+  "is this year": "هذه السنة",
 };

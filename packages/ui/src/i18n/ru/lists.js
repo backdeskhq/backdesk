@@ -102,4 +102,11 @@ export default {
   "is one of": "одно из",
   "{count} item has been exported": {"one": "Экспортирована {count} запись", "few": "Экспортировано {count} записи", "many": "Экспортировано {count} записей", "other": "Экспортировано {count} записи"},
   "Only the first {count} items have been exported": "Экспортированы только первые записи: {count}",
+  // Ranges and periods of a filter
+  "is between": "между",
+  "is in the last 7 days": "за последние 7 дней",
+  "is in the last 30 days": "за последние 30 дней",
+  "is this week": "на этой неделе",
+  "is this month": "в этом месяце",
+  "is this year": "в этом году",
 };

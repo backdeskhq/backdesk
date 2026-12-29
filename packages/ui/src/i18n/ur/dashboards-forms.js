@@ -78,4 +78,6 @@ export default {
     "یہ تصدیق کرنے کے لیے کہ یہ آپ ہی ہیں، ہم {email} پر ایک کوڈ بھیجتے ہیں۔",
   "Code received by email": "ای میل سے موصول کوڈ",
   "Your password": "آپ کا پاس ورڈ",
+  // Range of dates
+  "Add a time": "وقت شامل کریں",
 };

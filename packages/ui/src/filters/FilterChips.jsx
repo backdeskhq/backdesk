@@ -11,7 +11,14 @@ import { cleanFilters, operatorLabel, operatorNeedsValue } from "./QueryBuilderL
 // ("Status is open"), a group in brackets, each removable on its own.
 // filters: { operator: "and" | "or", list }; onChange(filters) applies what is left
 
-const valueText = (field, value) => {
+// "2026-12-05": a day, without a time
+const isDay = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+const valueText = (field, value, operator) => {
+  // The two bounds of an "is between" filter
+  if (operator === "is_between" && Array.isArray(value)) {
+    return value.map((bound) => valueText(field, bound)).join(" – ");
+  }
   // The values of an "is one of" filter
   if (Array.isArray(value)) {
     return value.map(String).join(", ");
@@ -21,7 +28,7 @@ const valueText = (field, value) => {
     return String(value.label || value.value || "");
   }
   if (field && (field.type === "Date" || field.type === "DateOnly") && dayjs(value).isValid()) {
-    return dayjs(value).format(field.type === "Date" ? t("DD MMM YYYY, HH:mm") : t("DD MMM YYYY"));
+    return dayjs(value).format(field.type === "Date" && !isDay(value) ? t("DD MMM YYYY, HH:mm") : t("DD MMM YYYY"));
   }
   return String(value);
 };
@@ -39,7 +46,7 @@ const FilterChips = ({ modelSlug, filters, onChange }) => {
     }
     const parts = [modelsUtils.getFieldLabel(modelSlug, line.field), operatorLabel(line.operator)];
     if (operatorNeedsValue(line.operator)) {
-      parts.push(valueText(fields.find((field) => field.path === line.field), line.value));
+      parts.push(valueText(fields.find((field) => field.path === line.field), line.value, line.operator));
     }
     return parts.join(" ");
   };
@@ -51,7 +58,7 @@ const FilterChips = ({ modelSlug, filters, onChange }) => {
       {applied.list.map((line, index) => (
         <span key={index} className="inline-flex items-center gap-1.5">
           {index > 0 && <span className="text-xs text-muted">{t(applied.operator)}</span>}
-          <span className="inline-flex h-6 max-w-[360px] items-center gap-1 rounded border border-solid border-border bg-fill ps-2 pe-0.5 text-xs text-foreground">
+          <span className="inline-flex h-6 max-w-[520px] items-center gap-1 rounded border border-solid border-border bg-fill ps-2 pe-0.5 text-xs text-foreground">
             <bdi className="truncate">{lineText(line)}</bdi>
             <button
               type="button"
