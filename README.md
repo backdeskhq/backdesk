@@ -4,12 +4,13 @@
 [![CI](https://github.com/backdeskhq/backdesk/actions/workflows/ci.yml/badge.svg)](https://github.com/backdeskhq/backdesk/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/node/v/backdesk)](https://www.npmjs.com/package/backdesk)
 
-Backdesk is an admin panel for Express apps, installed as an npm package and configured in
-code. It does two things:
+Backdesk is an admin panel for your backend, installed as an npm package and configured in
+code. Give it your Mongoose or Sequelize models, or just the URL of your SQL database, whatever
+wrote its tables (Prisma, Drizzle, TypeORM, another language). It does two things:
 
-- **An admin panel for your team.** One `app.use()` line serves lists, record pages, forms,
-  dashboards, sign-in, roles and an audit trail, built from your Mongoose or Sequelize models,
-  in ten languages.
+- **An admin panel for your team.** One line serves lists, record pages, forms, dashboards,
+  sign-in, roles and an audit trail, built from your models or from your tables, in ten
+  languages.
 - **An MCP server for your AI agents.** Agents read the same data with keys limited to the
   models you pick and write their own read-only queries. They can only change something by
   proposing one of your actions, which a person approves. Every call is logged.
@@ -37,17 +38,32 @@ app.use('/admin', backdesk({
 }));
 ```
 
+Without models, from the database itself (`npm install backdesk sequelize pg`):
+
+```js
+app.use('/admin', backdesk({
+  database: process.env.DATABASE_URL,
+  users: [{ email: 'you@acme.com', role: 'admin', password: process.env.ADMIN_PASSWORD }]
+}));
+```
+
+Without an Express app, the same options go in a `backdesk.config.js` file and `npx backdesk start` serves the panel.
+
 ![The invoices of the demo, with their segments, search and filters](docs/screenshots/data.png)
 
 ## Is it for you?
 
-Backdesk fits a Node.js app built on Express, with Mongoose (MongoDB) or Sequelize
-(PostgreSQL, MySQL, MariaDB, SQLite) models, whose team wants a standard admin panel and
-agent access without building them.
+Backdesk fits a team that wants a standard admin panel and agent access without building
+them, on one of these:
 
-It does not fit an app that is not built on Express, an ORM other than Mongoose or
-Sequelize, or a team that wants to design its own screens: you choose what the UI shows
-(columns, fields, actions, dashboards), not how it is built.
+- an Express app with Mongoose (MongoDB) or Sequelize models: the panel is mounted in the app
+  and writes through your models, with their validations and hooks;
+- any app on PostgreSQL, MySQL, MariaDB or SQLite, whatever its ORM (Prisma, Drizzle, TypeORM,
+  Kysely, plain SQL) or its language: the panel reads the tables from the database, mounted in
+  an Express app or run on its own with `npx backdesk start`.
+
+It does not fit MongoDB without Mongoose, or a team that wants to design its own screens: you
+choose what the UI shows (columns, fields, actions, dashboards), not how it is built.
 
 Step by step: [Express and Mongoose](https://backdesk.dev/use-cases/express-mongoose-admin-panel/),
 [Express and Sequelize](https://backdesk.dev/use-cases/express-sequelize-admin-panel/),
@@ -68,6 +84,7 @@ This repository holds the package, its UI and the demos.
 | [`packages/ui/`](packages/ui/) | The React UI, compiled into `packages/backdesk/ui`. See [DEV.md](packages/ui/DEV.md). |
 | [`examples/sqlite/`](examples/sqlite/) | Demo with Sequelize and SQLite, sample data included. |
 | [`examples/mongoose/`](examples/mongoose/) | Demo with Mongoose, on an in-memory MongoDB. |
+| [`examples/standalone/`](examples/standalone/) | Demo without models nor host app: `npx backdesk start` on the database of the SQLite demo. |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | The technical contract: options, storage, auth, API, MCP. |
 
 ## Run it

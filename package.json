@@ -9,6 +9,7 @@
     "build:ui": "npm --workspace packages/ui run build",
     "test": "npm --workspace packages/backdesk test",
     "example:sqlite": "node examples/sqlite/server.js",
-    "example:mongoose": "node examples/mongoose/server.js"
+    "example:mongoose": "node examples/mongoose/server.js",
+    "example:standalone": "npm start --workspace examples/standalone"
   }
 }

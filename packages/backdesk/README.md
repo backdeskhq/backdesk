@@ -4,12 +4,13 @@
 [![CI](https://github.com/backdeskhq/backdesk/actions/workflows/ci.yml/badge.svg)](https://github.com/backdeskhq/backdesk/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/node/v/backdesk)](https://www.npmjs.com/package/backdesk)
 
-Backdesk is an admin panel for Express apps, installed as an npm package and configured in
-code. It does two things:
+Backdesk is an admin panel for your backend, installed as an npm package and configured in
+code. Give it your Mongoose or Sequelize models, or just the URL of your SQL database, whatever
+wrote its tables (Prisma, Drizzle, TypeORM, another language). It does two things:
 
-- **An admin panel for your team.** One `app.use()` line serves lists, record pages, forms,
-  dashboards, sign-in, roles and an audit trail, built from your Mongoose or Sequelize models,
-  in ten languages.
+- **An admin panel for your team.** One line serves lists, record pages, forms, dashboards,
+  sign-in, roles and an audit trail, built from your models or from your tables, in ten
+  languages.
 - **An MCP server for your AI agents.** Agents read the same data with keys limited to the
   models you pick and write their own read-only queries. They can only change something by
   proposing one of your actions, which a person approves. Every call is logged.
@@ -46,15 +47,62 @@ snippet to add and nobody can sign in.
 
 Requirements: Node >= 18, Express 4 or 5, Mongoose >= 5.9 or Sequelize >= 6.
 
+### Without models: straight from the database
+
+An app written with Prisma, Drizzle, TypeORM, Kysely or plain SQL has no model to pass. Give
+the URL of its database instead: the tables, their columns, keys and foreign keys are read at
+boot.
+
+```bash
+npm install backdesk sequelize pg   # or mysql2, mariadb, sqlite3
+```
+
+```js
+app.use('/admin', backdesk({
+  database: process.env.DATABASE_URL, // postgres://…, mysql://…, sqlite:/path/to/file.sqlite
+  users: [
+    { email: 'you@acme.com', role: 'admin', password: process.env.ADMIN_PASSWORD }
+  ]
+}));
+```
+
+Sequelize is only the engine Backdesk talks to the database with: you write no model. See
+"Direct connection" below for what is read and what is written.
+
+### Without an Express app: `npx backdesk start`
+
+For another framework or another language, the panel runs as a server of its own. The
+options go in a `backdesk.config.js` file next to your app:
+
+```js
+// backdesk.config.js
+module.exports = {
+  database: process.env.DATABASE_URL,
+  users: [{ email: 'you@acme.com', role: 'admin', password: process.env.ADMIN_PASSWORD }],
+  port: 3000
+};
+```
+
+```bash
+npx backdesk start        # --config <file>, --port <port>, --host <host>
+```
+
+The file exports the options of this page (`database` or `models`), as an object or as a
+function, possibly async, that returns them. Three more keys set the server: `port` (default
+`3000`, or the `PORT` variable), `host`, and `trustProxy` (the value of Express's
+`trust proxy`, to set behind a reverse proxy). Without a file, three environment variables
+are enough: `DATABASE_URL`, `BACKDESK_ADMIN_EMAIL` and `BACKDESK_ADMIN_PASSWORD`.
+
 The full documentation is on [backdesk.dev/docs](https://backdesk.dev/docs/). This page is the reference of the options.
 
 ## Options
 
-`models` is required, and one of `users` or `auth` (never both).
+One of `models` or `database` is required (never both), and one of `users` or `auth` (never both).
 
 | Option | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `models` | array | — | ORM models, or `{ model, slug, actions, segments, options }` objects (see below). Mongoose vs Sequelize is detected from the first model. |
+| `database` | string or `{ url, tables?, exclude?, tableOptions?, options? }` | — | Instead of `models`: the URL of a PostgreSQL, MySQL, MariaDB or SQLite database, whose tables are read at boot (see "Direct connection"). |
 | `name` | string | `'Admin'` | Name of the admin panel, shown in the sidebar, the login page and the browser tab. |
 | `logo` | string | none | Logo shown next to the name: an `https://` URL or a `data:image/…` URL of 100 KB at most. |
 | `locale` | string | the browser's language | Language of the interface for the users who chose none in their account: `'en'`, `'zh'`, `'hi'`, `'es'`, `'fr'`, `'ar'`, `'bn'`, `'pt'`, `'ru'` or `'ur'` (English, Chinese, Hindi, Spanish, French, Arabic, Bengali, Portuguese, Russian, Urdu). The names of your models and fields are shown as you wrote them. |
@@ -105,6 +153,61 @@ backdesk({
   ]
 });
 ```
+
+### Direct connection
+
+With `database`, each table that has a primary key becomes a model named after it, with the
+slug `slugify(table)` (`User` → `user`, `order_items` → `order_items`). `modelSettings`,
+`dashboards`, roles and agents work as with models.
+
+```js
+backdesk({
+  database: {
+    url: process.env.DATABASE_URL,
+    tables: ['User', 'Order'],          // only these tables (default: all of them)
+    exclude: ['audit_log'],             // or all but these
+    // Per table, what an entry of `models` takes: slug, actions, segments, options
+    tableOptions: {
+      Order: {
+        slug: 'orders',
+        options: { canDelete: false },
+        segments: [{ label: 'Waiting for payment', code: 'pending', query: { status: 'pending' } }],
+        actions: [{
+          label: 'Mark as shipped',
+          code: 'mark_as_shipped',
+          target: ['item', 'bulk'],
+          handler: async (attrs, success) => {
+            await prisma.order.updateMany({ where: { id: { in: attrs.ids } }, data: { status: 'shipped' } });
+            success({ message: 'Shipped', reload: true });
+          }
+        }]
+      }
+    },
+    options: { dialectOptions: { ssl: { require: true } } } // options of the Sequelize constructor
+  }
+});
+```
+
+What is read: the columns and their types (enums, JSON and PostgreSQL arrays included), what
+is required, the primary keys (composite ones too) and the foreign keys of one column, shown
+as links. Left out: the tables without a primary key, the tables of migration tools
+(`_prisma_migrations`, `knex_migrations`…), binary columns, and the schemas other than the
+default one. The tables are read once at boot: restart after a migration.
+
+What is written: the panel talks to the database, not to your ORM, so **the validations and
+hooks of your code do not run**; the constraints of the database do (`NOT NULL`, unique,
+foreign keys). Three things an ORM usually does are done for you:
+
+- `createdAt` / `created_at` and `updatedAt` / `updated_at` date columns are set at each
+  write, and read-only in the forms;
+- a text or UUID primary key without a default in the database (Prisma's `@default(cuid())`
+  or `@default(uuid())`, computed by its client) gets a random UUID when the form leaves it
+  empty;
+- on PostgreSQL, `timestamp without time zone` columns are read and written as UTC, as Prisma
+  and Drizzle do.
+
+For business rules on a write, close the table (`options: { canUpdate: false }`) and expose
+an action whose handler calls your own code.
 
 ### Display: model settings and dashboards
 
@@ -236,13 +339,13 @@ Your code is the only source:
 ## What is stored, and where
 
 One collection (MongoDB) or table (SQL) named `_backdesk`, created at the first boot in the
-database of the models you passed. It holds the sessions, user profiles (name, picture), the
+database of the models you passed (or in the one of the `database` option). It holds the sessions, user profiles (name, picture), the
 activity feed, agent keys and logs, the generated secret and, if you pasted it in the UI, the
 license key. Users, roles, model settings and dashboards are not stored: they are your code.
 Your own tables are never altered.
 
 Backdesk reaches your ORM through your models: it never loads its own copy of Mongoose or
-Sequelize.
+Sequelize. Only the `database` option, where there is no model, opens a connection of its own.
 
 ## Users and roles
 
@@ -358,13 +461,17 @@ add it to your MCP client:
 
 ## Is it for you?
 
-Backdesk fits a Node.js app built on Express, with Mongoose (MongoDB) or Sequelize
-(PostgreSQL, MySQL, MariaDB, SQLite) models, whose team wants a standard admin panel and
-agent access without building them.
+Backdesk fits a team that wants a standard admin panel and agent access without building
+them, on one of these:
 
-It does not fit an app that is not built on Express, an ORM other than Mongoose or
-Sequelize, or a team that wants to design its own screens: you choose what the UI shows
-(columns, fields, actions, dashboards), not how it is built.
+- an Express app with Mongoose (MongoDB) or Sequelize models: the panel is mounted in the app
+  and writes through your models, with their validations and hooks;
+- any app on PostgreSQL, MySQL, MariaDB or SQLite, whatever its ORM (Prisma, Drizzle, TypeORM,
+  Kysely, plain SQL) or its language: the panel reads the tables from the database, mounted in
+  an Express app or run on its own with `npx backdesk start`.
+
+It does not fit MongoDB without Mongoose, or a team that wants to design its own screens: you
+choose what the UI shows (columns, fields, actions, dashboards), not how it is built.
 
 Step by step: [Express and Mongoose](https://backdesk.dev/use-cases/express-mongoose-admin-panel/),
 [Express and Sequelize](https://backdesk.dev/use-cases/express-sequelize-admin-panel/),

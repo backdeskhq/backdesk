@@ -1,7 +1,8 @@
 // Backdesk: a self-hosted admin panel mounted in the host Express app.
 //
 //   const backdesk = require('backdesk');
-//   app.use('/admin', backdesk({ models: [User, Order] }));
+//   app.use('/admin', backdesk({ models: [User, Order] }));          // through the models of the host
+//   app.use('/admin', backdesk({ database: 'postgres://…' }));       // or straight from the database
 //
 // Everything Backdesk owns is stored in the host database (`_backdesk`).
 const path = require('path');
@@ -74,7 +75,7 @@ const initActions = actions => {
 // A raw ORM model, or the legacy Adminmate shape { model, slug, actions, segments, options }
 const initModels = models => {
   if (!Array.isArray(models) || !models.length) {
-    throw new Error(`${brand.name}: the "models" option must be a non-empty array of Mongoose or Sequelize models`);
+    throw new Error(`${brand.name}: pass your Mongoose or Sequelize models in the "models" option (a non-empty array), or the URL of your SQL database in the "database" option`);
   }
 
   const normalized = models.map((entry, index) => {
@@ -128,7 +129,8 @@ const loadConnector = (orm, conf) => {
   return factory(conf);
 };
 
-const backdesk = (options = {}) => {
+// The panel over a set of models: those of the host, or those read from the database (src/direct)
+const build = (options = {}) => {
   const { models, orm } = initModels(options.models);
   const firstModel = models[0].model;
   // Who may sign in: the `users` option (static) or the `auth` function (custom), never both
@@ -371,6 +373,99 @@ const backdesk = (options = {}) => {
   };
 
   return router;
+};
+
+// Time before another try, when the database could not be read
+const DIRECT_RETRY_MS = 5000;
+
+// `database` option: the tables are read at boot, which takes a round trip to the database. The router is
+// returned at once and answers when the panel is built, so mounting stays one synchronous line.
+const direct = options => {
+  if (typeof options.models !== 'undefined') {
+    throw new Error(`${brand.name}: pass either "models" or "database", not both`);
+  }
+  const directLib = require('./src/direct');
+  const { database, ...rest } = options;
+  // A wrong option or a missing driver stops the boot here
+  const connection = directLib.open(database);
+
+  let panel = null;
+  // A configuration that is refused: trying again would not help
+  let broken = false;
+  let pending = false;
+  let attempt = null;
+  let lastTry = 0;
+
+  const start = () => {
+    pending = true;
+    lastTry = Date.now();
+    attempt = directLib.introspect(connection)
+      .then(({ models, skipped }) => {
+        if (options.silent !== true) {
+          const left = skipped.length ? `, left out: ${skipped.map(entry => `${entry.table} (${entry.reason})`).join(', ')}` : '';
+          console.log(`${brand.logPrefix} ${models.length} table${models.length > 1 ? 's' : ''} read from the database${left}`);
+        }
+        try {
+          panel = build({ ...rest, models });
+        }
+        catch(e) {
+          broken = true;
+          throw e;
+        }
+        return panel.backdesk.ready;
+      })
+      .catch(e => {
+        if (e && e.isConfigError) {
+          broken = true;
+        }
+        console.error(`${brand.logPrefix} Initialization failed:`, e && e.message);
+        return false;
+      })
+      .then(result => {
+        pending = false;
+        return result;
+      });
+    return attempt;
+  };
+
+  const ready = start();
+
+  const router = express.Router();
+  router.use((req, res, next) => {
+    // The database was not reachable at boot: tried again when somebody comes
+    if (!panel && !broken && !pending && Date.now() - lastTry > DIRECT_RETRY_MS) {
+      start();
+    }
+    attempt.then(() => {
+      if (!panel) {
+        res.setHeader('Retry-After', '5');
+        return res.status(503).json({ code: 'not_ready', message: `${brand.name} could not start, see the logs of the server` });
+      }
+      panel(req, res, next);
+    }).catch(next);
+  });
+
+  router.backdesk = {
+    ready,
+    get store() {
+      return panel ? panel.backdesk.store : null;
+    },
+    getLicense: async () => {
+      await ready;
+      return panel ? panel.backdesk.getLicense() : null;
+    },
+    // Closes the connection this mode opened
+    close: () => connection.sequelize.close()
+  };
+
+  return router;
+};
+
+const backdesk = (options = {}) => {
+  if (typeof options.database !== 'undefined' && options.database !== null) {
+    return direct(options);
+  }
+  return build(options);
 };
 
 module.exports = backdesk;

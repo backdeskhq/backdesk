@@ -1,0 +1,14 @@
+{
+  "name": "backdesk-example-standalone",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backdesk demo: the panel as a server of its own, straight from a database (no model, no Express app)",
+  "scripts": {
+    "start": "backdesk start"
+  },
+  "dependencies": {
+    "backdesk": "*",
+    "sequelize": "^6.37.5",
+    "sqlite3": "^5.1.7"
+  }
+}

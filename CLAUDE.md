@@ -1,7 +1,9 @@
 # Backdesk
 
-A self-hosted admin panel for Express: an npm package mounted in the host app
-(`app.use('/admin', backdesk({ models, users }))`) that ships the UI, the API and an MCP server for AI agents.
+A self-hosted admin panel: an npm package mounted in the host Express app
+(`app.use('/admin', backdesk({ models, users }))`), or run on its own (`npx backdesk start`), that ships the UI, the
+API and an MCP server for AI agents. The data come from the Mongoose or Sequelize models of the host, or straight
+from its SQL database (`database: url`) when it has none (Prisma, Drizzle, another language).
 **The whole configuration lives in the host's code**; the `_backdesk` table of its database only keeps activity
 (feed, sessions, agent keys and logs, profiles). The Pro features are unlocked by a license key verified offline
 (Ed25519).
@@ -17,6 +19,7 @@ before touching the server or the UI.
 | `packages/ui/` | Source of the UI (React 18, Vite, Tailwind 3), compiled into `packages/backdesk/ui` |
 | `examples/sqlite/` | Demo with Express, Sequelize and SQLite, sample data "Orvana", settings and dashboards in `display.js` |
 | `examples/mongoose/` | Demo with Express and Mongoose (mongodb-memory-server) |
+| `examples/standalone/` | Demo without models nor host app: `backdesk start` on the database of the SQLite demo |
 | `.github/workflows/ci.yml` | Lint and build of the UI, tests of the package on Node 18 / 20 / 22 |
 
 The website, the documentation and the license tooling live in another, private repository.
@@ -29,6 +32,7 @@ npm run build:ui                         # needed after a clone or a change in t
 npm test                                 # server tests (jest)
 node examples/sqlite/server.js           # http://localhost:3050/admin, prints the demo accounts
 node examples/mongoose/server.js         # http://localhost:3051/admin
+npm start --workspace examples/standalone  # http://localhost:3052, no model: the tables are read from the database
 npx backdesk hash                        # scrypt hash of a password, for `users[].password`
 npm run dev --workspace packages/ui      # UI with hot reload (see packages/ui/DEV.md)
 ```
@@ -42,6 +46,7 @@ On a real database: `BACKDESK_TEST_DB=postgres://… npx jest test/connectors te
 - Always braces for `if` / `else if` / `else`, even around a single `return`.
 - The server never does `require('mongoose')` nor `require('sequelize')`: it goes through the models it receives
   (`model.base` / `model.db`, `model.sequelize`). Two copies of an ORM do not share their connections.
+  One exception: `src/direct/` (the `database` option), where there is no model of the host to go through.
 - The name of the product lives in `packages/backdesk/src/brand.js` and `packages/ui/src/brand/`.
 - Tests: for critical bugs and key flows only, not one per change.
 - Deprecated React API: migrate, do not silence.
@@ -58,6 +63,7 @@ the same thing. There is no editor in the UI.
 | `modelSettings` | Per model: names, reference fields, columns, field display and `access` (`write`, `read`, `reveal`, `masked`, `hidden`), action buttons, `overview` |
 | `dashboards` | The dashboards. A chart is a `query` function of the host, its result checked by type |
 | `models` | Models, actions, segments |
+| `database` | Instead of `models`: a connection URL, the tables are read at boot. Actions and segments in `tableOptions` |
 
 Code: `packages/backdesk/src/app/declared.js` and `src/app/blocks.js` (read and validate, never throw: a
 configuration error is reported in the console and ignored) and `src/auth/config.js` (which does throw at boot).

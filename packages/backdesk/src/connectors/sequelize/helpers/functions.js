@@ -382,6 +382,12 @@ module.exports = _conf => {
         type: sequelizeDatatypes[type] ? sequelizeDatatypes[type] : type
       };
 
+      // A PostgreSQL array: a list of tags when it holds text, edited as JSON otherwise
+      if (type === 'ARRAY') {
+        const element = sequelizeDatatypes[getTypeKey({ type: modelProps[key].type.type })];
+        property.type = element === 'String' ? 'ArrayOfString' : (element === 'Number' ? 'ArrayOfNumber' : 'Array');
+      }
+
       // 'read', 'reveal' or 'masked': left out when the field is shown and edited
       const level = fields.levelOf(access, key);
       if (level !== 'write') {

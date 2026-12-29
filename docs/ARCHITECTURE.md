@@ -1,8 +1,10 @@
 # Backdesk — architecture & contract
 
 Backdesk is the self-hosted successor of Adminmate: one npm package, mounted in the
-host Express app, that ships the admin UI, its API, user management, an MCP server for
-AI agents, and stores all of its own state in the host database.
+host Express app (or run on its own with `npx backdesk start`), that ships the admin UI, its
+API, user management, an MCP server for AI agents, and stores all of its own state in the host
+database. The data come from the Mongoose or Sequelize models of the host, or straight from
+its SQL database (`database` option) when it has none.
 
 The name lives in one place per package (`packages/backdesk/src/brand.js`, `packages/ui/src/brand/`).
 
@@ -19,12 +21,15 @@ packages/backdesk/      the npm package "backdesk" (CommonJS, Node >= 18)
   src/mcp/              MCP server (ex core/src/mcp), agent keys verified locally
   src/connectors/mongoose/   data connector (ex adminmate-express-mongoose/src)
   src/connectors/sequelize/  data connector (ex adminmate-express-sequelize/src)
+  src/direct/           `database` option: reads the tables and defines Sequelize models for the connector above
+  src/standalone.js     `npx backdesk start`: an Express server around the router, from backdesk.config.js
   src/license/          offline Ed25519 license verification
   ui/                   built UI (output of packages/ui, gitignored, shipped in the npm tarball)
   test/
 packages/ui/            React 18 + Vite app (ex adminmate-app), builds into ../backdesk/ui
 examples/sqlite/        Express + Sequelize + SQLite demo (Orvana seed), zero setup
 examples/mongoose/      Express + Mongoose demo (mongodb-memory-server)
+examples/standalone/    `npx backdesk start` on the database of the SQLite demo: no model, no host app
 ```
 
 ## Public API (the plug-and-play promise)
@@ -46,11 +51,12 @@ That is the whole install. No account to create, no project id, no secret to cop
 sign in is configuration, the same in dev, staging and production. Without `users` nor `auth`
 the UI shows the snippet to add and nobody can come in.
 
-Options (all optional except `models`):
+Options (all optional except one of `models` or `database`):
 
 | Option | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `models` | array | — | ORM models, or `{ model, slug, actions, segments, options: { canCreate, canUpdate, canDelete } }` (legacy Adminmate shape). `slug` defaults to a slugified model name. Mongoose vs Sequelize is auto-detected from the first model. |
+| `database` | string or `{ url, tables?, exclude?, tableOptions?, options? }` | — | instead of `models`: a connection URL, the tables are read at boot (see "Direct connection"). Exclusive with `models` |
 | `name` | string | `'Admin'` | name of the admin panel. Only set here |
 | `logo` | string | none | logo: an `https://` URL or a `data:image/…` URL of 100 KB at most. Only set here |
 | `locale` | one of `LOCALES` (`src/locales.js`) | none | language of the interface for the users who chose none (see "Languages") |
@@ -74,6 +80,49 @@ The router must work whatever the Express version of the host (4 or 5) and must 
 models that were passed in (`model.base` / `model.db` for Mongoose, `model.sequelize` and
 `model.sequelize.constructor` (`Sequelize`, `Op`) for Sequelize). Two copies of an ORM in one
 process do not share connections. Both are optional peer dependencies.
+
+The one exception is `src/direct/`, which does `require('sequelize')`: with the `database`
+option there is no model of the host, hence no copy to share a connection with.
+
+### Direct connection (`database` option, `src/direct/index.js`)
+
+`backdesk({ database })` returns its router at once. `open()` is synchronous (a wrong option
+or a missing driver throws at boot); `introspect()` then reads the tables and the panel is
+built over the models it defines, exactly as if the host had passed them (`build()` in
+`index.js`). Until then the requests wait; if it failed they get `503 { code: 'not_ready' }`.
+A database that was unreachable is tried again when a request comes, at most every 5 seconds;
+a configuration error is not. `router.backdesk.close()` closes the connection.
+
+- Tables: `queryInterface.showAllTables()`, minus `TOOL_TABLES` (migration tables, `_backdesk`)
+  and `exclude`, or exactly `tables`. A table without a primary key is left out and named in
+  the boot log. Default schema only.
+- Columns: `describeTable()`; the reported type is mapped to a Sequelize data type by
+  `readType()`. The attribute is named after the column. Binary columns are left out. On
+  PostgreSQL and SQLite, `TEXT` is a `STRING` (one line), since it is the everyday string
+  there. PostgreSQL arrays get their element type from `information_schema.columns.udt_name`.
+- Required: `allowNull` is true when the column has a default in the database, so the form
+  does not ask for a value the database fills.
+- Keys: a lone integer primary key is `autoIncrement` (MySQL: when the column says so). A lone
+  text or UUID primary key without a default gets a `defaultValue` function (random UUID, or
+  random hex cut to the length of the column): what Prisma's client computes for
+  `@default(cuid())` / `@default(uuid())`.
+- Dates: a date column named `createdAt` / `created_at`, `updatedAt` / `updated_at` turns the
+  `timestamps` of the model on, so Sequelize writes them and the connector reports them as
+  managed (read-only). No `paranoid`: a `deleted_at` column is a plain column.
+- References: a foreign key of one column that points to the lone primary key of another
+  table of the panel becomes a `belongsTo` (alias `__<column>`, `constraints: false`), which
+  is where the Sequelize connector reads the references.
+- PostgreSQL `timestamp without time zone` (OID 1114): parsed as UTC, by a parser set on the
+  connection manager of this Sequelize instance only, never on the `pg` module.
+- `tableOptions[table]` is spread into the entry of `models`: `{ slug, actions, segments, options }`.
+
+### Standalone (`npx backdesk start`, `src/standalone.js`)
+
+Loads `backdesk.config.js` / `.cjs` / `.mjs` from the working directory (or `--config`), an
+object or a function that returns one; the keys `port`, `host` and `trustProxy` set the
+server, the rest are the options of `backdesk()`. Without a file: `DATABASE_URL`,
+`BACKDESK_ADMIN_EMAIL`, `BACKDESK_ADMIN_PASSWORD`. The router is mounted at the root. The
+process exits with an error when the panel could not start.
 
 ## URLs (relative to the mount path, e.g. `/admin`)
 
