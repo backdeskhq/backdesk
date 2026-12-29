@@ -428,5 +428,6 @@ const introspect = async ({ sequelize, settings }) => {
 module.exports = {
   open,
   introspect,
+  readType,
   TOOL_TABLES
 };

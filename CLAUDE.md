@@ -39,7 +39,8 @@ npm run dev --workspace packages/ui      # UI with hot reload (see packages/ui/D
 
 The tests of the Pro features need the private key of the licenses, which is not here: they are skipped without
 it. With the key: `BACKDESK_LICENSE_PRIVATE_KEY_FILE=/path/to/license-private.pem npm test`.
-On a real database: `BACKDESK_TEST_DB=postgres://… npx jest test/connectors test/store.test.js` (or `mysql://…`).
+On a real database: `BACKDESK_TEST_DB=postgres://… npx jest test/connectors test/store.test.js test/direct.test.js`
+(or `mysql://…`). The CI does not: run it by hand after touching a connector or `src/direct/`.
 
 ## Rules
 

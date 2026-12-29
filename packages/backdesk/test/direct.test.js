@@ -4,6 +4,7 @@ const path = require('path');
 const { Sequelize } = require('sequelize');
 const backdesk = require('../index');
 const standalone = require('../src/standalone');
+const { readType } = require('../src/direct');
 const { XHR, OWNER, createApp, setupOwner, request } = require('./helpers');
 
 // The `database` option: no model of the host, the tables are read from the database.
@@ -113,6 +114,195 @@ describe('direct connection', () => {
     expect(res.status).toBe(503);
     await brokenAdmin.backdesk.close();
     error.mockRestore();
+  });
+});
+
+describe('column types', () => {
+  // What `describeTable()` reports, per database -> the Sequelize data type the panel works with
+  const key = (type, dialect, extra = {}) => {
+    const read = readType({ type, ...extra }, dialect);
+    return read === null ? null : read.key;
+  };
+
+  test.each([
+    // PostgreSQL
+    ['postgres', 'INTEGER', 'INTEGER'],
+    ['postgres', 'BIGINT', 'BIGINT'],
+    ['postgres', 'CHARACTER VARYING(255)', 'STRING'],
+    ['postgres', 'TEXT', 'STRING'],
+    ['postgres', 'BOOLEAN', 'BOOLEAN'],
+    ['postgres', 'NUMERIC', 'DECIMAL'],
+    ['postgres', 'DOUBLE PRECISION', 'DOUBLE'],
+    ['postgres', 'REAL', 'FLOAT'],
+    ['postgres', 'UUID', 'UUID'],
+    ['postgres', 'JSONB', 'JSONB'],
+    ['postgres', 'JSON', 'JSON'],
+    ['postgres', 'TIMESTAMP WITHOUT TIME ZONE', 'DATE'],
+    ['postgres', 'TIMESTAMP WITH TIME ZONE', 'DATE'],
+    ['postgres', 'DATE', 'DATEONLY'],
+    ['postgres', 'TIME WITHOUT TIME ZONE', 'TIME'],
+    ['postgres', 'BYTEA', null],
+    // An unknown type (citext, a geometry…) is shown as text
+    ['postgres', 'USER-DEFINED', 'STRING'],
+    // MySQL
+    ['mysql', 'INT', 'INTEGER'],
+    ['mysql', 'INT UNSIGNED', 'INTEGER'],
+    ['mysql', 'BIGINT', 'BIGINT'],
+    ['mysql', 'TINYINT(1)', 'BOOLEAN'],
+    ['mysql', 'TINYINT', 'INTEGER'],
+    ['mysql', 'VARCHAR(191)', 'STRING'],
+    ['mysql', 'CHAR(36)', 'STRING'],
+    ['mysql', 'TEXT', 'TEXT'],
+    ['mysql', 'LONGTEXT', 'TEXT'],
+    ['mysql', 'DECIMAL(10,2)', 'DECIMAL'],
+    ['mysql', 'DOUBLE', 'DOUBLE'],
+    ['mysql', 'FLOAT', 'FLOAT'],
+    ['mysql', 'DATETIME(3)', 'DATE'],
+    ['mysql', 'TIMESTAMP', 'DATE'],
+    ['mysql', 'DATE', 'DATEONLY'],
+    ['mysql', 'TIME', 'TIME'],
+    ['mysql', 'JSON', 'JSON'],
+    ['mysql', 'LONGBLOB', null],
+    ['mysql', 'VARBINARY(16)', null],
+    // SQLite keeps the type as it was declared
+    ['sqlite', 'INTEGER', 'INTEGER'],
+    ['sqlite', 'TEXT', 'STRING'],
+    ['sqlite', 'VARCHAR(255)', 'STRING'],
+    ['sqlite', 'DATETIME', 'DATE'],
+    ['sqlite', 'BOOLEAN', 'BOOLEAN'],
+    ['sqlite', 'NUMERIC(10,2)', 'DECIMAL'],
+    ['sqlite', 'REAL', 'FLOAT'],
+    ['sqlite', 'JSONB', 'JSON'],
+    ['sqlite', 'BLOB', null]
+  ])('%s %s -> %s', (dialect, type, expected) => {
+    expect(key(type, dialect)).toBe(expected);
+  });
+
+  test('reads the values of an enum, the element of an array and the length of a type', () => {
+    expect(readType({ type: 'USER-DEFINED', special: ['free', 'pro'] }, 'postgres')).toEqual({ key: 'ENUM', values: ['free', 'pro'] });
+    expect(readType({ type: "ENUM('free','it''s pro')" }, 'mysql')).toEqual({ key: 'ENUM', values: ['free', "it's pro"] });
+    expect(readType({ type: 'ARRAY' }, 'postgres', '_int4')).toMatchObject({ key: 'ARRAY', element: 'INTEGER' });
+    expect(readType({ type: 'ARRAY' }, 'postgres', '_citext')).toMatchObject({ key: 'ARRAY', element: 'TEXT' });
+    expect(readType({ type: 'VARCHAR(30)' }, 'mysql')).toMatchObject({ key: 'STRING', length: 30 });
+    expect(readType({ type: 'DATETIME(3)' }, 'mysql')).toMatchObject({ key: 'DATE', length: 3 });
+  });
+});
+
+// BACKDESK_TEST_DB=postgres://… (or mysql://…): what differs from one database to the other, on a real server
+const realUrl = process.env.BACKDESK_TEST_DB || '';
+const realDialect = realUrl.startsWith('postgres') ? 'postgres' : (realUrl.startsWith('mysql') ? 'mysql' : null);
+const onRealDatabase = realDialect ? describe : describe.skip;
+
+onRealDatabase(`direct connection on ${realDialect || 'a real database'}`, () => {
+  const isPostgres = realDialect === 'postgres';
+  const quote = name => (isPostgres ? `"${name}"` : `\`${name}\``);
+  const USER = 'bd_direct_user';
+  const POST = 'bd_direct_post';
+  const ROLE = 'bd_direct_role';
+  let sequelize;
+  let real;
+  let agent;
+
+  const drop = async () => {
+    await sequelize.query(`DROP TABLE IF EXISTS ${quote(POST)}`);
+    await sequelize.query(`DROP TABLE IF EXISTS ${quote(USER)}`);
+    if (isPostgres) {
+      await sequelize.query(`DROP TYPE IF EXISTS ${quote(ROLE)}`);
+    }
+  };
+
+  beforeAll(async () => {
+    sequelize = new Sequelize(realUrl, { logging: false });
+    await drop();
+    const stamp = isPostgres ? 'TIMESTAMP(3)' : 'DATETIME(3)';
+    const now = isPostgres ? 'CURRENT_TIMESTAMP' : 'CURRENT_TIMESTAMP(3)';
+    if (isPostgres) {
+      await sequelize.query(`CREATE TYPE ${quote(ROLE)} AS ENUM ('USER', 'ADMIN')`);
+    }
+    await sequelize.query(`CREATE TABLE ${quote(USER)} (
+      ${quote('id')} ${isPostgres ? 'TEXT' : 'VARCHAR(191)'} PRIMARY KEY,
+      ${quote('email')} VARCHAR(191) NOT NULL UNIQUE,
+      ${quote('role')} ${isPostgres ? quote(ROLE) : "ENUM('USER', 'ADMIN')"} NOT NULL DEFAULT 'USER',
+      ${quote('meta')} ${isPostgres ? 'JSONB' : 'JSON'},
+      ${isPostgres ? `${quote('tags')} TEXT[], ${quote('scores')} INTEGER[],` : ''}
+      ${quote('createdAt')} ${stamp} NOT NULL DEFAULT ${now},
+      ${quote('updatedAt')} ${stamp} NOT NULL
+    )`);
+    await sequelize.query(`CREATE TABLE ${quote(POST)} (
+      ${quote('id')} ${isPostgres ? 'SERIAL' : 'INT AUTO_INCREMENT'} PRIMARY KEY,
+      ${quote('title')} VARCHAR(191) NOT NULL,
+      ${quote('price')} DECIMAL(10,2),
+      ${quote('authorId')} ${isPostgres ? 'TEXT' : 'VARCHAR(191)'} NOT NULL,
+      FOREIGN KEY (${quote('authorId')}) REFERENCES ${quote(USER)}(${quote('id')})
+    )`);
+    // Written by the app itself, as Prisma does: a UTC time in a column without a time zone
+    await sequelize.query(`INSERT INTO ${quote(USER)} (${quote('id')}, ${quote('email')}, ${quote('createdAt')}, ${quote('updatedAt')}) VALUES ('seeded', 'seeded@example.com', '2026-01-02 03:04:05.678', '2026-01-02 03:04:05.678')`);
+
+    const created = createApp({ database: { url: realUrl, tables: [USER, POST] }, store: backdesk.memoryStore() });
+    real = created.admin;
+    agent = await setupOwner(created.app, real);
+  });
+
+  afterAll(async () => {
+    await real.backdesk.close();
+    await drop();
+    await sequelize.close();
+  });
+
+  test('reads enums, arrays, keys and references', async () => {
+    const models = (await agent.get('/admin/api/app/bootstrap')).body.models;
+    const user = models.find(model => model.slug === USER);
+    const property = path => user.properties.find(entry => entry.path === path);
+    expect(property('role')).toMatchObject({ type: 'String', enum: ['USER', 'ADMIN'] });
+    expect(property('role').required).toBeUndefined();
+    expect(property('meta').type).toBe('JSON');
+    if (isPostgres) {
+      expect(property('tags').type).toBe('ArrayOfString');
+      expect(property('scores').type).toBe('ArrayOfNumber');
+    }
+    const post = models.find(model => model.slug === POST);
+    expect(post.properties.find(entry => entry.path === 'authorId')).toMatchObject({ required: true, ref: USER });
+    // The database counts the key: not asked for
+    expect(post.properties.find(entry => entry.path === 'id').required).toBeUndefined();
+  });
+
+  // A date read in the time zone of the machine instead of UTC only shows on a machine that is not in UTC:
+  // run with TZ=Asia/Tokyo to be sure (TZ=Asia/Tokyo BACKDESK_TEST_DB=… npx jest test/direct.test.js)
+  test('reads and writes the dates as UTC, to the millisecond', async () => {
+    const seeded = (await agent.get(`/admin/api/models/${USER}/seeded`)).body.data;
+    expect(seeded.createdAt).toBe('2026-01-02T03:04:05.678Z');
+
+    const before = Date.now();
+    const created = await agent.post(`/admin/api/models/${USER}/create`).set(XHR)
+      .send({ data: { email: 'ada@example.com', meta: { plan: 'pro' }, ...(isPostgres ? { tags: ['a', 'b'], scores: [1, 2] } : {}) } });
+    expect(created.status).toBe(200);
+    const id = created.body.data.id;
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+
+    const read = (await agent.get(`/admin/api/models/${USER}/${id}`)).body.data;
+    expect(read).toMatchObject({ role: 'USER', meta: { plan: 'pro' }, ...(isPostgres ? { tags: ['a', 'b'], scores: [1, 2] } : {}) });
+    // The same instant the database holds, not shifted by the time zone of the machine
+    expect(Math.abs(new Date(read.createdAt).getTime() - before)).toBeLessThan(60 * 1000);
+    const [[row]] = await sequelize.query(`SELECT CAST(${quote('createdAt')} AS CHAR(30)) AS raw_value FROM ${quote(USER)} WHERE ${quote('id')} = '${id}'`);
+    expect(`${String(row.raw_value).trim().replace(' ', 'T')}Z`).toBe(read.createdAt);
+
+    // A filter on a day finds the row the app wrote at 03:04 UTC
+    const filters = JSON.stringify({ operator: 'and', list: [{ field: 'createdAt', operator: 'is_before', value: '2026-01-02T03:05:00.000Z' }] });
+    const found = await agent.get(`/admin/api/models/${USER}`).query({ filters });
+    expect(found.body.data.map(user => user.id)).toEqual(['seeded']);
+  });
+
+  test('writes through the keys and the constraints of the database', async () => {
+    const post = await agent.post(`/admin/api/models/${POST}/create`).set(XHR).send({ data: { title: 'Hello', price: 12.5, authorId: 'seeded' } });
+    expect(post.status).toBe(200);
+    expect(post.body.data.id).toEqual(expect.any(Number));
+    const list = (await agent.get(`/admin/api/models/${POST}`)).body.data;
+    expect(list[0].authorId).toEqual({ type: 'ref', id: 'seeded', label: 'seeded@example.com' });
+
+    const orphan = await agent.post(`/admin/api/models/${POST}/create`).set(XHR).send({ data: { title: 'Orphan', authorId: 'nobody' } });
+    expect(orphan.status).toBe(403);
+    const duplicate = await agent.post(`/admin/api/models/${USER}/create`).set(XHR).send({ data: { email: 'seeded@example.com' } });
+    expect(duplicate.status).toBe(403);
   });
 });
 
