@@ -321,12 +321,27 @@ describe('aggregate (one query, for the AI agents)', () => {
     const sum = await ctx.api.modelAggregate('invoices', { operation: 'sum', field: 'total' });
     const count = await ctx.api.modelAggregate('invoices');
     // Was rounded to 2 decimals: a rate of 0.00125 came out as 0
-    expect(await ctx.api.modelAggregate('invoices', { operation: 'avg', field: 'total' })).toBeCloseTo(sum / count, 8);
+    // MySQL itself gives the average of an integer column with 4 decimals
+    const digits = ctx.sequelize.getDialect() === 'mysql' ? 3 : 8;
+    expect(await ctx.api.modelAggregate('invoices', { operation: 'avg', field: 'total' })).toBeCloseTo(sum / count, digits);
     expect(await ctx.api.modelAggregate('invoices', { operation: 'min', field: 'number' })).toBe('INV-001');
 
-    const none = { operator: 'and', list: [{ field: 'status', operator: 'is', value: 'nope' }] };
+    const none = { operator: 'and', list: [{ field: 'number', operator: 'is', value: 'nope' }] };
     expect(await ctx.api.modelAggregate('invoices', { operation: 'min', field: 'total', filters: none })).toBeNull();
     expect(await ctx.api.modelAggregate('invoices', { operation: 'sum', field: 'total', filters: none })).toBe(0);
+  });
+
+  it('says which values an enum takes, instead of a query PostgreSQL refuses', async () => {
+    const wrong = operator => ({ operator: 'and', list: [{ field: 'status', operator, value: operator === 'is_one_of' ? ['paid', 'nope'] : 'nope' }] });
+    for (const operator of ['is', 'is_not', 'is_one_of']) {
+      await expect(ctx.api.modelAggregate('invoices', { filters: wrong(operator) }))
+        .rejects.toThrow('"nope" is not a value of the field "status" (paid, open, refunded, void)');
+    }
+    // The values it has, and no value at all, still filter
+    const known = { operator: 'and', list: [{ field: 'status', operator: 'is_one_of', value: ['paid', 'void'] }] };
+    expect(await ctx.api.modelAggregate('invoices', { filters: known })).toBe(4);
+    const empty = { operator: 'and', list: [{ field: 'status', operator: 'is', value: null }] };
+    expect(await ctx.api.modelAggregate('invoices', { filters: empty })).toBe(0);
   });
 
   it('only accepts the columns of the model', async () => {

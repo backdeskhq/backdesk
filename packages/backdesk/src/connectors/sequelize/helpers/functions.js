@@ -817,6 +817,17 @@ module.exports = _conf => {
       return rule.value;
     };
 
+    // A value an enum does not have: PostgreSQL refuses the whole query, MySQL and SQLite answer "no row" as if
+    // the question were right. Said here, with the values the field takes, so that whoever wrote the filter
+    // (an AI agent, a link) can fix it.
+    if (['is', 'is_not', 'is_one_of'].includes(operator) && property && Array.isArray(property.enum) && property.enum.length) {
+      const given = (operator === 'is_one_of' ? rule.value : [rule.value]).filter(value => !isBlankValue(value));
+      const unknown = given.find(value => !property.enum.includes(String(value)));
+      if (typeof unknown !== 'undefined') {
+        throw new QueryError(`"${String(unknown).slice(0, 100)}" is not a value of the field "${field}" (${property.enum.join(', ')})`);
+      }
+    }
+
     // A day on a date and time column: the whole day, not its first instant
     const day = ['is', 'is_not', 'is_before', 'is_after'].includes(operator) ? getDayBounds(rule.value, type) : null;
     if (day && operator === 'is') {
