@@ -149,6 +149,10 @@ module.exports = (_conf, api, agentAuth, actionsCtrl, audit) => {
   const getProperties = modelConfig => {
     return (api.getModelProperties(modelConfig.model) || []).map(property => {
       const clean = { path: property.path, type: property.type };
+      // An agent never gets the value of a masked field, revealable or not
+      if (property.access) {
+        clean.access = property.access === 'reveal' ? 'masked' : property.access;
+      }
       if (property.required) {
         clean.required = true;
       }

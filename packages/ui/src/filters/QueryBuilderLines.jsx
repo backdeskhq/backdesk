@@ -177,7 +177,11 @@ const LineLayout = ({ join, remove, children }) => (
 // focusFirst: the field of the first line takes the focus (a group just added)
 const QueryBuilderLines = ({ modelSlug, data, onChange, level = 1, focusFirst = false }) => {
   const isChild = level > 1;
-  const modelFields = React.useMemo(() => cacheHelper.getModelKeys(modelSlug), [modelSlug]);
+  // Without the masked fields: the server refuses a filter on them
+  const modelFields = React.useMemo(
+    () => cacheHelper.getModelKeys(modelSlug).filter((field) => modelsUtils.isQueryableField(modelSlug, field.path)),
+    [modelSlug]
+  );
   const selectFields = React.useMemo(
     () =>
       modelFields.map((field) => ({

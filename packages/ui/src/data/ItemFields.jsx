@@ -5,6 +5,7 @@ import { Tooltip, cn } from "@/ui";
 import cacheHelper from "../helpers/cache";
 import modelsUtils from "../helpers/models";
 import FieldValue from "./FieldValue";
+import MaskedValue, { isMasked } from "./MaskedValue";
 import FieldEditor from "../forms/FieldEditor";
 
 // Fields of an item: one row per field, label on the left and value on the right.
@@ -14,12 +15,18 @@ const ItemFields = (props) => {
   const itemViewFields = modelsUtils.getModelItemViewFields(props.modelSlug);
   const modelConfig = cacheHelper.getModelConfig(props.modelSlug);
 
-  const isEditable = (attr) => currentModelUI.can_update.includes("*") || currentModelUI.can_update.includes(attr);
+  const isEditable = (attr) => {
+    // Read-only and masked fields (`access` in the modelSettings option) are never edited
+    if (!modelsUtils.isWritableField(props.modelSlug, attr)) {
+      return false;
+    }
+    return currentModelUI.can_update.includes("*") || currentModelUI.can_update.includes(attr);
+  };
 
   // JSON blocks have an inner padding: the label is aligned on their first line
   const isBlockValue = (attr) => {
     const value = _.get(props.itemData, attr);
-    if (value === null || typeof value !== "object") {
+    if (value === null || typeof value !== "object" || isMasked(value)) {
       return false;
     }
     if (Array.isArray(value)) {
@@ -74,6 +81,14 @@ const ItemFields = (props) => {
                       handleChange={props.handleChangeGeneric}
                     />
                   </div>
+                ) : isMasked(_.get(props.itemData, attr)) ? (
+                  <MaskedValue
+                    key={`${props.itemId}:${attr}`}
+                    modelSlug={props.modelSlug}
+                    itemId={props.itemId}
+                    field={attr}
+                    revealable={modelsUtils.getFieldAccess(props.modelSlug, attr) === "reveal"}
+                  />
                 ) : (
                   <FieldValue data={props.itemData} attr={attr} modelConfig={modelConfig} concat={false} />
                 )}

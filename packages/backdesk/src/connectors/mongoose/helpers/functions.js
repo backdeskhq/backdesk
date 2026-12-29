@@ -5,6 +5,7 @@ const { serializeError } = require('serialize-error');
 const _ = require('lodash');
 const moment = require('moment');
 const pjson = require('../../../../package.json');
+const fields = require('../../../fields');
 
 module.exports = _conf => {
   // ObjectId constructor of the host's Mongoose (works from Mongoose 5.9 to 8)
@@ -28,18 +29,41 @@ module.exports = _conf => {
     return typeof field === 'string' && !!field && !field.startsWith('$') && !field.includes('\0') && field.length <= 200;
   };
 
+  // The access levels of the fields of a model, decided at boot (src/fields.js, src/app/declared.js)
+  const getFieldAccess = model => {
+    return fields.accessOf((_conf.models || []).find(m => m && m.model === model));
+  };
+
+  const isHiddenPath = (model, path) => {
+    return fields.isHidden(getFieldAccess(model), path);
+  };
+
+  // The paths the schema itself keeps out of the queries (`select: false`)
+  const getUnselectedFields = model => {
+    const paths = model && model.schema && model.schema.paths ? model.schema.paths : {};
+    return Object.keys(paths).filter(key => paths[key] && paths[key].options && paths[key].options.select === false);
+  };
+
+  // The hidden fields are not described: for the rest of the code they do not exist
   const getModelProperties = model => {
     let modelFields = [];
     const modelProps = model.schema.paths;
+    const access = getFieldAccess(model);
 
     Object.keys(modelProps).forEach(key => {
-      if (key === '__v') {
+      if (key === '__v' || isHiddenPath(model, key)) {
         return;
       }
       let property = {
         path: key,
         type: modelProps[key].instance
       };
+
+      // 'read', 'reveal' or 'masked': left out when the field is shown and edited
+      const level = fields.levelOf(access, key);
+      if (level !== 'write') {
+        property.access = level;
+      }
 
       if (property.type === 'Array') {
         const optionsTypes = modelProps[key].options.type;
@@ -110,12 +134,32 @@ module.exports = _conf => {
     return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   };
 
-  // All the paths declared in the mongoose schema (nested paths included)
+  // The paths of the schema a query may use (search, sort, aggregate), nested paths included:
+  // neither the hidden nor the masked ones
   const getSchemaPaths = model => {
     if (!model || !model.schema || !model.schema.paths) {
       return [];
     }
-    return Object.keys(model.schema.paths).filter(path => path !== '__v');
+    const access = getFieldAccess(model);
+    return Object.keys(model.schema.paths).filter(path => path !== '__v' && !fields.isUnreadable(access, path));
+  };
+
+  // A filter on a hidden or masked field would give its value away, one character at a time
+  const assertFiltersAllowed = (model, filters) => {
+    const field = fields.findUnreadableFilterField(getFieldAccess(model), filters);
+    if (field !== null) {
+      throw new Error(`Invalid filter field "${field}"`);
+    }
+  };
+
+  // Projection of a query that reads whole documents: everything but the hidden and masked fields
+  const getReadableProjection = model => {
+    return getFieldAccess(model).unreadable.map(path => `-${path}`);
+  };
+
+  // Replaces the masked values of a fetched document by { type: 'masked' }
+  const maskRecord = (model, item) => {
+    return fields.maskRecord(getFieldAccess(model), item);
   };
 
   // Check that a user provided field name exists in the schema
@@ -593,6 +637,11 @@ module.exports = _conf => {
     getModelWhereClause,
     getModelRealname,
     getModelProperties,
+    getFieldAccess,
+    getUnselectedFields,
+    assertFiltersAllowed,
+    getReadableProjection,
+    maskRecord,
     constructSearch,
     getFieldsToPopulate,
     refFields,

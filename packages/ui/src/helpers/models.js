@@ -179,6 +179,23 @@ const modelsUtils = {
   },
 
   // Field label: the configured display name, or a readable version of the field name
+  // Access level of a field (`access` in the fields of the modelSettings option):
+  // "write" (the default), "read", "reveal" or "masked". A hidden field is not described at all.
+  getFieldAccess(modelSlug, key) {
+    const property = cacheHelper.getModelKeys(modelSlug).find((field) => field.path === key);
+    return (property && property.access) || "write";
+  },
+
+  // Only the fields at the "write" level have an editor
+  isWritableField(modelSlug, key) {
+    return modelsUtils.getFieldAccess(modelSlug, key) === "write";
+  },
+
+  // A masked field cannot be filtered nor sorted on: the server refuses it
+  isQueryableField(modelSlug, key) {
+    return !["reveal", "masked"].includes(modelsUtils.getFieldAccess(modelSlug, key));
+  },
+
   getFieldLabel(modelSlug, key) {
     const modelConfig = cacheHelper.getModelConfig(modelSlug);
     const match = modelConfig && modelConfig.fields ? modelConfig.fields.find((field) => field.name === key) : null;

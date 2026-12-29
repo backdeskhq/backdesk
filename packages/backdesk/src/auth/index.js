@@ -21,6 +21,8 @@ const LOGIN_CODE_MAX_ATTEMPTS = 5;
 // Codes sent to one email per 15 minutes, whatever the IP
 const LOGIN_CODE_MAX_PER_EMAIL = 10;
 const BRUTEFORCE_MAX = 5;
+// Wrong confirmations of an identity (a password asked again), for one email whatever the IP
+const CONFIRM_MAX_PER_EMAIL = 20;
 const BRUTEFORCE_WINDOW = 15 * 60 * 1000;
 const MAX_THUMBNAIL_LENGTH = 100 * 1024;
 const LAST_SEEN_REFRESH_AFTER = 24 * 60 * 60 * 1000;
@@ -397,6 +399,52 @@ module.exports = ({ conf, store, state }) => {
     buildLoginCodeMail(configured.email, code).then(sendMail).catch(() => {});
   };
 
+  // Confirming who is there ------------------------------------------------------------
+
+  // Before a sensitive step (revealing a masked value), the person signed in proves again who they
+  // are. -> 'password', 'code' (a sign-in code sent by email, asked with POST /auth/code), or null
+  // when there is nothing to ask: your own login (`auth` option) or an account that only signs in
+  // with SSO.
+  const confirmationMethod = user => {
+    const configured = mode === 'static' && user ? configUser(user.email) : null;
+    if (!configured) {
+      return null;
+    }
+    if (configured.password) {
+      return 'password';
+    }
+    return canUseEmailCode(configured) ? 'code' : null;
+  };
+
+  // -> { ok: true } or { ok: false, code: 'confirmation_unavailable' | 'too_many_attempts' | 'invalid_confirmation' }
+  // Wrong answers are counted like failed sign-ins (5 per email and IP in 15 minutes), and whatever
+  // the IP (20 per email): whoever holds a stolen session must not get to guess the password from
+  // as many addresses as they like.
+  const confirmIdentity = async (req, { password, code } = {}) => {
+    const user = req.bd && req.bd.user;
+    const method = confirmationMethod(user);
+    if (!method) {
+      return { ok: false, code: 'confirmation_unavailable' };
+    }
+    const configured = configUser(user.email);
+    const attemptsRef = bruteforceRef('confirm', configured.email, req);
+    const everyIpRef = bruteforceRef('confirm', configured.email, null);
+    if (await isBlocked(attemptsRef) || await isBlocked(everyIpRef, CONFIRM_MAX_PER_EMAIL)) {
+      return { ok: false, code: 'too_many_attempts' };
+    }
+    const valid = method === 'password'
+      ? typeof password === 'string' && !!password && await checkPassword(configured, password.slice(0, 1000))
+      : await consumeLoginCode(configured.email, code);
+    if (!valid) {
+      await recordFailure(attemptsRef);
+      await recordFailure(everyIpRef);
+      return { ok: false, code: 'invalid_confirmation' };
+    }
+    await clearFailures(attemptsRef);
+    await clearFailures(everyIpRef);
+    return { ok: true };
+  };
+
   // Request context ------------------------------------------------------------------
 
   // Builds `req.bd` from a profile row and a role ('admin', 'member' or a key of `roles`)
@@ -508,6 +556,8 @@ module.exports = ({ conf, store, state }) => {
     consumeLoginCode,
     requestLoginCode,
     purgeLoginCodes,
+    confirmationMethod,
+    confirmIdentity,
     bruteforceRef,
     isBlocked,
     recordFailure,

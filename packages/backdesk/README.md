@@ -129,7 +129,10 @@ backdesk({
       item_view_fields: ['reference', 'customer', 'total', 'status', 'created_at'],
       fields: [
         // display_type: 'image' | 'currency' | 'bytes'
-        { name: 'total', display_name: 'Total', display_type: 'currency', currency_code: 'EUR', amounts_in_cents: true }
+        { name: 'total', display_name: 'Total', display_type: 'currency', currency_code: 'EUR', amounts_in_cents: true },
+        // access: 'write' | 'read' | 'reveal' | 'masked' | 'hidden' (see "Sensitive fields" below)
+        { name: 'stripe_id', access: 'read' },
+        { name: 'api_token', access: 'reveal' }
       ],
       // An action as a button in the list
       actions: [{ code: 'mark_as_shipped', is_inline: true, inline_conf: { variant: 'primary', label: 'Ship' } }],
@@ -159,6 +162,23 @@ backdesk({
   }]
 });
 ```
+
+**Sensitive fields.** Each field has one `access` level, from the most open to the most closed:
+
+| `access` | In the panel |
+| --- | --- |
+| `write` | Shown and edited. The default. |
+| `read` | Shown, never edited. |
+| `reveal` | Shown as `••••••••`. An admin can reveal the value of one record after typing their password again; each reveal is written in the audit trail. |
+| `masked` | Shown as `••••••••`: you see that the field exists and whether it is filled, never its value. |
+| `hidden` | Does not exist: not shown, not described to the agents. |
+
+From `reveal` down, the value stays in your database: it is not sent to the browser, not exported, not searched, and
+neither the API nor an agent can read, filter on or write it. Without any setting, the text fields named like a secret
+(`password`, `token`, `hash`, `secret`, `salt`, `api_key`…) are `masked`, and the fields your model already keeps out
+of its queries (Mongoose `select: false`, a Sequelize default scope) are `hidden`. They are listed in the console when
+the app starts; to change one, declare it: `fields: [{ name: 'api_token', access: 'reveal' }]`. To change a masked
+value (a password), write an action of the model (see [Models](#models)) rather than a form field.
 
 **Layout.** A dashboard, like an overview page, is a grid of 12 columns. Give a block a width (`w`) and a height
 (`h`), or nothing at all: each type has a default size, and the blocks are placed left to right, starting a new row
@@ -310,7 +330,7 @@ add it to your MCP client:
   (Sequelize: one read-only `SELECT`, run as a subquery and, on PostgreSQL / MySQL / MariaDB, in a
   read-only transaction) or `mongo_aggregate` (Mongoose: a pipeline without `$out`, `$merge`,
   `$function`, `$where`). 500 rows at most, every query logged. Such a key reads every table and
-  column your database user can read, not only your models.
+  column your database user can read, not only your models, masked and hidden fields included.
 - Records are **read-only** for agents. An agent can only *propose* your business actions:
   each proposal waits for a human approval in Backdesk, unless the action is declared with
   `approval: 'none'`.

@@ -117,6 +117,9 @@ module.exports = _conf => {
       });
     }
 
+    // The masked values stay here (after the filters of the inline actions, which are code of the host app)
+    formattedData.forEach(item => fnHelper.maskRecord(currentModel, item));
+
     res.json({
       data: formattedData,
       count: dataCount,

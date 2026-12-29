@@ -101,6 +101,9 @@ module.exports = ({ conf, state, api, auth }) => {
       },
       role: perms.role,
       role_name: perms.role_name,
+      // How this user confirms who they are before a masked value is revealed (`access: 'reveal'`):
+      // 'password', 'code', or null when they cannot (not an admin, or nothing to ask them)
+      confirm_with: perms.is_admin ? auth.confirmationMethod(user) : null,
       perm_ui: perms.ui,
       models: buildModels(perms),
       features: {

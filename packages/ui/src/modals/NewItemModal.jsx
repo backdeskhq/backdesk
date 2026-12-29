@@ -18,9 +18,11 @@ const NewItemModal = ({ model, closeFn }) => {
   const navigate = useNavigate();
   const bodyRef = React.useRef(null);
   const dbRefAttribute = modelsUtils.getDbNativeId();
-  // The id is set by the database
-  const modelKeys = cacheHelper.getModelKeys(model).filter((field) => field.path !== dbRefAttribute);
   const modelConfig = cacheHelper.getModelConfig(model);
+  // The id is set by the database, and only the fields at the "write" level are written from the panel
+  const modelKeys = cacheHelper
+    .getModelKeys(model)
+    .filter((field) => field.path !== dbRefAttribute && modelsUtils.isWritableField(model, field.path));
   const requiredFields = getFields(modelKeys, true);
   const hasRequired = requiredFields.length > 0;
 

@@ -48,8 +48,9 @@ module.exports = _conf => {
     }
 
     // Construct default fields to search in (only String type)
+    const searchablePaths = fnHelper.getSchemaPaths(currentModel);
     const defaultFieldsToSearchIn = keys
-      .filter(key => ['String'].includes(key.type))
+      .filter(key => ['String'].includes(key.type) && searchablePaths.includes(key.path))
       .map(key => key.path);
     // User provided: only the paths of the schema are kept
     const validFieldsToSearchIn = fnHelper.keepValidFieldPaths(currentModel, fieldsToSearchIn);
@@ -70,6 +71,12 @@ module.exports = _conf => {
     // Filters ----------------------------------------------------------------------------
 
     if (filters) {
+      try {
+        fnHelper.assertFiltersAllowed(currentModel, filters);
+      }
+      catch(e) {
+        return res.status(403).json({ message: e.message });
+      }
       const filtersQuery = fnHelper.constructQuery(filters);
       if (filtersQuery) {
         queriesArray.push(filtersQuery);
@@ -127,6 +134,9 @@ module.exports = _conf => {
           .map(action => action.code);
       });
     }
+
+    // The masked values stay here (after the filters of the inline actions, which are code of the host app)
+    formattedData.forEach(item => fnHelper.maskRecord(currentModel, item));
 
     res.json({
       data: formattedData,

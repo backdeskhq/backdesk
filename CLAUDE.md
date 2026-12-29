@@ -55,7 +55,7 @@ the same thing. There is no editor in the UI.
 | --- | --- |
 | `users`, `roles`, `auth`, `sso` | Who signs in and with which rights |
 | `name`, `logo` | Name and logo of the panel |
-| `modelSettings` | Per model: names, reference fields, columns, field display, action buttons, `overview` |
+| `modelSettings` | Per model: names, reference fields, columns, field display and `access` (`write`, `read`, `reveal`, `masked`, `hidden`), action buttons, `overview` |
 | `dashboards` | The dashboards. A chart is a `query` function of the host, its result checked by type |
 | `models` | Models, actions, segments |
 

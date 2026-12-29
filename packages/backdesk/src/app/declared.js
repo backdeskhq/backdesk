@@ -6,6 +6,7 @@
 // There is no editor in the UI: the configuration is the only place to change them.
 const blocks = require('./blocks');
 const { str, strArray, isPlainObject, slugify } = require('../utils');
+const fieldRules = require('../fields');
 
 const stableId = blocks.stableId;
 
@@ -23,8 +24,6 @@ const REFERENCE_CANDIDATES = [
 ];
 const FIRSTNAME_CANDIDATES = ['firstname', 'givenname'];
 const LASTNAME_CANDIDATES = ['lastname', 'familyname', 'surname'];
-// Never picked as the name of an item, and not shown in the lists by default
-const SENSITIVE_PATTERN = /(password|passwd|secret|token|hash|salt|apikey|privatekey)/;
 // Never picked as the name of an item
 const UNFIT_REFERENCE_PATTERN = /(avatar|logo|image|picture|photo|thumbnail|icon|url|link|html|body|content|description|notes?|comment|value)$/;
 // Shown as a block of JSON: too wide for a column
@@ -40,9 +39,10 @@ const isPlainString = property => {
 const guessReferenceFields = (properties, primaryKeys = []) => {
   const candidates = (properties || []).filter(property => {
     return isPlainString(property) &&
+      !['masked', 'reveal'].includes(property.access) &&
       !property.path.includes('.') &&
       !primaryKeys.includes(property.path) &&
-      !SENSITIVE_PATTERN.test(normalizeName(property.path));
+      !fieldRules.hasSensitiveName(property.path);
   });
   const byName = names => candidates.find(property => names.includes(normalizeName(property.path)));
 
@@ -65,11 +65,11 @@ const guessReferenceFields = (properties, primaryKeys = []) => {
   return first ? [first.path] : [];
 };
 
-// Columns of the list: the first level fields, without the secrets and the JSON blocks
+// Columns of the list: the first level fields, without the masked values and the JSON blocks
 const guessListViewFields = properties => {
   const firstLevel = (properties || []).filter(property => !property.path.includes('.'));
   const kept = firstLevel.filter(property => {
-    return !SENSITIVE_PATTERN.test(normalizeName(property.path)) && !WIDE_TYPES.includes(property.type);
+    return !['masked', 'reveal'].includes(property.access) && !WIDE_TYPES.includes(property.type);
   });
   // Nothing hidden: an empty list means "every field" for the UI
   if (kept.length === firstLevel.length || kept.length === 0) {
@@ -121,6 +121,86 @@ const effectiveSettings = (conf, api, modelConfig) => {
   return settings;
 };
 
+// Access to the fields ------------------------------------------------------------------
+
+// Decides the access level of every field (src/fields.js) and keeps it on the model configuration
+// (`modelConfig.fieldAccess`), where the connectors read it. To be called before anything else
+// describes the models: from then on a hidden field is not described any more.
+//
+// The level of a field is, in this order:
+//   1. the one of `modelSettings.<slug>.fields: [{ name, access }]`
+//   2. `hidden` when the model keeps the field out of its own queries (Mongoose `select: false`,
+//      `attributes` of a Sequelize default scope)
+//   3. `masked` when its name is the one of a secret (password, token, hash, secret, salt, api key...)
+//   4. `write`
+//
+// -> [{ field: '<slug>.<field>', access }]: the fields closed by 2 and 3, which nobody asked for.
+// Never throws.
+const readFieldAccess = (conf, api, input, warn) => {
+  const closedByDefault = [];
+  const settings = isPlainObject(input) ? input : {};
+
+  conf.models.filter(modelConfig => !!modelConfig.model).forEach(modelConfig => {
+    const slug = modelConfig.slug;
+    const levels = {};
+    try {
+      const { properties, primaryKeys } = describe(api, modelConfig);
+      const paths = properties.map(property => property.path);
+      const unselected = typeof api.getUnselectedFields === 'function' ? api.getUnselectedFields(modelConfig.model) || [] : [];
+      const isPrimaryKey = name => name === '_id' || primaryKeys.includes(name);
+
+      // What the configuration says: name -> level. A nested object can be named as a whole
+      // ("profile" for "profile.phone")
+      const declared = new Map();
+      const declaredFields = isPlainObject(settings[slug]) && Array.isArray(settings[slug].fields) ? settings[slug].fields : [];
+      declaredFields
+        .filter(field => isPlainObject(field) && typeof field.name === 'string' && typeof field.access !== 'undefined')
+        .forEach(field => {
+          const where = `modelSettings.${slug}.fields: "access" of "${str(field.name, 200)}"`;
+          if (!fieldRules.LEVELS.includes(field.access)) {
+            warn(`${where} must be one of ${fieldRules.LEVELS.map(level => `'${level}'`).join(', ')}, ignored`);
+          }
+          else if (isPrimaryKey(field.name) && !['write', 'read'].includes(field.access)) {
+            warn(`${where}: the field identifies the items, it can only be 'write' or 'read', ignored`);
+          }
+          else if (paths.some(path => fieldRules.covers(field.name, path))) {
+            declared.set(field.name, field.access);
+          }
+        });
+
+      properties.forEach(property => {
+        const path = property.path;
+        // The closest declared name: "profile.phone" before "profile"
+        const name = Array.from(declared.keys())
+          .filter(candidate => fieldRules.covers(candidate, path))
+          .sort((a, b) => b.length - a.length)[0];
+        let level = 'write';
+        if (name) {
+          level = declared.get(name);
+        }
+        else if (!isPrimaryKey(path) && unselected.includes(path)) {
+          level = 'hidden';
+        }
+        else if (!isPrimaryKey(path) && fieldRules.looksSensitive(property)) {
+          level = 'masked';
+        }
+        if (level !== 'write') {
+          levels[path] = level;
+          if (!name) {
+            closedByDefault.push({ field: `${slug}.${path}`, access: level });
+          }
+        }
+      });
+    }
+    catch(e) {
+      warn(`modelSettings.${slug}: the access to the fields could not be read: ${e && e.message}`);
+    }
+    modelConfig.fieldAccess = fieldRules.createAccess(levels);
+  });
+
+  return closedByDefault;
+};
+
 // The `modelSettings` option ----------------------------------------------------------
 
 // -> { settings, keys, overview, queries }: what the host app declared for a model, the names of
@@ -132,11 +212,27 @@ const cleanModelSettings = (conf, api, modelConfig, input, warn) => {
   const paths = describe(api, modelConfig).properties.map(property => property.path);
   const actionCodes = (modelConfig.actions || []).map(action => action.code);
 
+  const access = fieldRules.accessOf(modelConfig);
   const knownField = (name, where) => {
     if (paths.includes(name)) {
       return true;
     }
-    warn(`modelSettings.${slug}.${where}: unknown field "${name}", ignored`);
+    // A hidden field is not described: nothing to say about it in `fields`, where it is declared hidden
+    const isHidden = access.hidden.some(path => fieldRules.covers(name, path) || fieldRules.covers(path, name));
+    if (isHidden && where !== 'fields') {
+      warn(`modelSettings.${slug}.${where}: "${name}" is a hidden field, ignored`);
+    }
+    else if (!isHidden) {
+      warn(`modelSettings.${slug}.${where}: unknown field "${name}", ignored`);
+    }
+    return false;
+  };
+  // The name of an item is shown wherever it is referenced: never a field whose value is masked
+  const canNameItems = name => {
+    if (!fieldRules.isUnreadable(access, name)) {
+      return true;
+    }
+    warn(`modelSettings.${slug}.reference_fields: "${name}" is a masked field, ignored`);
     return false;
   };
   const knownAction = (code, where) => {
@@ -157,7 +253,8 @@ const cleanModelSettings = (conf, api, modelConfig, input, warn) => {
     settings.plural_name = str(input.plural_name, 100) || slug;
   }
   if (typeof input.reference_fields !== 'undefined') {
-    settings.reference_fields = strArray(input.reference_fields, MAX_ITEMS).filter(name => knownField(name, 'reference_fields'));
+    settings.reference_fields = strArray(input.reference_fields, MAX_ITEMS)
+      .filter(name => knownField(name, 'reference_fields') && canNameItems(name));
   }
   if (typeof input.item_view_fields !== 'undefined') {
     settings.item_view_fields = strArray(input.item_view_fields, MAX_ITEMS).filter(name => knownField(name, 'item_view_fields'));
@@ -338,6 +435,7 @@ module.exports = {
   guessListViewFields,
   zeroConfigSettings,
   effectiveSettings,
+  readFieldAccess,
   readModelSettings,
   readDashboards,
   indexQueries

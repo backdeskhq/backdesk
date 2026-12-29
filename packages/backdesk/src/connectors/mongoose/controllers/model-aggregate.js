@@ -40,6 +40,9 @@ module.exports = _conf => {
       throw new Error(`Unknown field "${groupBy}"`);
     }
 
+    if (filters) {
+      fnHelper.assertFiltersAllowed(currentModel, filters);
+    }
     const match = (filters && fnHelper.constructQuery(filters)) || {};
     const accumulator = operation === 'count' ? { $sum: 1 } : { [`$${operation}`]: `$${field}` };
     const pipeline = [{ $match: match }];

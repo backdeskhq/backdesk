@@ -568,6 +568,7 @@ const DataItem = (props) => {
       <ItemSection narrow>
         <ItemFields
           modelSlug={currentModel}
+          itemId={itemId}
           itemData={state.itemData}
           startEdition={state.startEdition}
           handleChangeGeneric={handleChangeGeneric}

@@ -102,7 +102,8 @@ module.exports = (_conf, api, audit) => {
     const itemsArray = items.split(',').slice(0, 1000);
 
     // Get corresponding items
-    const itemsDB = await api.modelGetIn(modelSlug, itemsArray);
+    // Whole items, hidden and masked fields included: they only go to the `filter` functions of the host app
+    const itemsDB = await api.modelGetIn(modelSlug, itemsArray, { whole: true });
 
     if (!itemsDB) {
       return res.json({ list: actionsList });

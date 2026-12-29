@@ -1,3 +1,5 @@
+const fields = require('../../../fields');
+
 module.exports = _conf => {
   const fnHelper = require('../helpers/functions')(_conf);
 
@@ -16,6 +18,12 @@ module.exports = _conf => {
     const keys = Object.keys(data);
     if (keys.some(key => key.startsWith('$') || key.includes('\0'))) {
       return res.status(403).json({ message: 'Invalid request' });
+    }
+
+    // Only the fields at the `write` level are written from the panel (src/fields.js)
+    const unwritable = fields.findUnwritable(fnHelper.getFieldAccess(currentModel), data);
+    if (unwritable !== null) {
+      return res.status(403).json({ message: `The field "${unwritable}" cannot be written` });
     }
 
     if (!keys.length) {

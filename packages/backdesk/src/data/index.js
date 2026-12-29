@@ -5,10 +5,11 @@ const guard = require('./guard');
 const perm = require('./perm');
 const { asyncHandler } = require('../utils');
 
-module.exports = ({ conf, api, middleware, audit, actionsCtrl }) => {
+module.exports = ({ conf, api, auth, middleware, audit, actionsCtrl }) => {
   const router = express.Router();
 
   const exportCtrl = require('./export')(conf, api);
+  const revealCtrl = require('./reveal')({ conf, api, auth, audit });
   const agentsCtrl = require('./agents')(conf, api, actionsCtrl, audit);
 
   const session = [middleware.requireSession, perm.attach];
@@ -46,6 +47,9 @@ module.exports = ({ conf, api, middleware, audit, actionsCtrl }) => {
     h(api.modelPostOne));
 
   router.get('/models/:model/:id', session, perm.canAccessModel, guard.parseQuery, refFields, h(api.modelGetOne));
+
+  // The value of a masked field of one record, for an admin who confirms who they are
+  router.post('/models/:model/:id/reveal', session, perm.canAccessModel, h(revealCtrl.reveal));
 
   router.put('/models/:model/:id', session, perm.canAccessModel, perm.canUpdate,
     audit.after((req, body) => {

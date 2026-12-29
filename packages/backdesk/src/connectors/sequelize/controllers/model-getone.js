@@ -46,6 +46,8 @@ module.exports = _conf => {
     // Annotate items
     compositeHelper.annotateItems(primaryKeys, [data]);
 
+    fnHelper.maskRecord(currentModel, data);
+
     res.json({
       data
     });

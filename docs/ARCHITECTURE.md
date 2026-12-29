@@ -285,6 +285,7 @@ GET  /api/app/bootstrap -> {
   user,
   app: { name, thumbnail, database: 'mongodb'|'postgresql'|'mysql'|'sqlite'|…, package: { name, version } },
   role: 'admin'|'member', role_name: string|null,   (a custom role is a `member` with a `role_name`)
+  confirm_with: 'password'|'code'|null,             (how an admin confirms who they are before a masked value is revealed)
   perm_ui: { visible_sections, visible_models, visible_settings_sections },
   models: [ …legacy `ui_config` model objects, with `perm_ui`, without `perm_token` ],
   features: { agents: bool, mcp: bool, agent_store: bool },
@@ -356,6 +357,7 @@ GET    /api/models/:model                 GET  /api/models/:model/autocomplete  
 POST   /api/models/:model/create          GET/PUT /api/models/:model/:id           DELETE /api/models/:model
 GET    /api/models/:model/actions         POST /api/models/:model/actions/:ca
 POST   /api/models/:model/export_csv      (`POST /api/query` and `POST /api/charts/:chart_code` are gone)
+POST   /api/models/:model/:id/reveal      { field, password | code } -> { value }   (new: fields at the `reveal` level, admins)
 GET    /api/agent_requests                GET  /api/agent_logs
 POST   /api/models/:model/agent_requests/:id/approve | reject
 ```
@@ -402,8 +404,47 @@ What the server does differently from, or in addition to, the contract above.
   - **Model settings**: `singular_name`, `plural_name`, `reference_fields`, `list_view_fields`
     (names or `{ type: 'field' | 'action', name }`), `item_view_fields`, `fields[]`
     (`{ name, display_name, display_type: 'image' | 'currency' | 'bytes', currency_code,
-    amounts_in_cents }`), `actions[]` (`{ code, label, is_inline, inline_conf }`), `overview[]`.
+    amounts_in_cents, access }`), `actions[]` (`{ code, label, is_inline, inline_conf }`),
+    `overview[]`.
     The effective settings of a model = zero-config, then what is declared (`effectiveSettings`).
+  - **Access to the fields** (`src/fields.js`, `readFieldAccess` in `src/app/declared.js`, read
+    first at boot, kept in `modelConfig.fieldAccess`). One key per field,
+    `fields: [{ name, access }]`, on one scale:
+
+    | `access` | Described | Value sent | Queried (filter, search, sort, aggregate, export) | Written |
+    | --- | --- | --- | --- | --- |
+    | `write` (default) | yes | yes | yes | yes |
+    | `read` | yes | yes | yes | no |
+    | `reveal` | yes | `{ type: 'masked' }`, and one value at a time to an admin who confirms who they are | no | no |
+    | `masked` | yes | `{ type: 'masked' }` | no | no |
+    | `hidden` | no | no | no | no |
+
+    Without a declared `access`, a field is `hidden` when the model keeps it out of its own
+    queries (Mongoose `select: false`, `attributes` of a Sequelize default scope), `masked` when
+    it is a text or binary field whose name is the one of a secret (a word among `password`,
+    `passwd`, `pwd`, `secret`, `token`, `hash`, `salt`, or `api key` / `private key`:
+    `reset_token` and `passwordHash` are, `hashtags` and `tokens_used` are not), else `write`.
+    A primary key is `write` or `read`. A nested object can be named as a whole. The fields
+    closed without being asked for are listed once in the console at boot.
+    The connectors enforce it: `getModelProperties` leaves the hidden fields out and gives the
+    others their `access` (when it is not `write`); a masked value is replaced in the list and
+    the record by `{ type: 'masked' }` (an empty one stays empty); a filter on a masked or
+    hidden field is refused (403), it is not searched, not sorted on, not aggregated, not
+    exported, never the label of a reference; a write that is not at the `write` level is
+    refused (403 `The field "x" cannot be written`). An agent sees `reveal` as `masked`.
+    What still reads everything: the code of the host app (the `filter` of an action gets whole
+    records, a `query` returns what it wants) and the free queries of an agent key
+    (`can_query`), which read the database itself.
+  - **Reveal** (`src/data/reveal.js`): `POST /api/models/:model/:id/reveal`
+    `{ field, password }` or `{ field, code }` -> `{ value }`. Only a field at the `reveal`
+    level (403 `not_revealable` otherwise, the same for a field that does not exist), only an
+    admin (403 `not_authorized`), and only after `auth.confirmIdentity`: the password of the
+    `users` option, or for an account without password a sign-in code (`POST /api/auth/code`,
+    then `code`). 403 `invalid_confirmation`; 429 `too_many_attempts` after 5 wrong answers per
+    email and IP in 15 minutes, or 20 per email whatever the IP; 403 `confirmation_unavailable` with the `auth` option or an
+    account that only signs in with SSO. Nothing is remembered: every reveal asks again. Each
+    one writes a `reveal` entry in the audit trail (user, record, field name, never the value).
+    The bootstrap tells the UI how the user confirms: `confirm_with: 'password' | 'code' | null`.
   - **Blocks** (`src/app/blocks.js`), for the dashboards and for the `overview` of a model
     (the tab of a record page). There is ONE way to make a chart: a `query` function of the
     host app, written in the block. The declarative chart queries, the two chart engines of
@@ -503,9 +544,8 @@ What the server does differently from, or in addition to, the contract above.
   `lastname`, `name`, `title`, `label`, `fullname`, `displayname`, `username`, `subject`, `email`,
   `number`, `reference`, `code`, `slug`, else the first plain text field; never an enum, a
   reference, a primary key, a field that looks like a secret, a picture, a URL or a long text) and
-  guessed `list_view_fields` (first-level fields minus the ones named like secrets
-  (`password`, `token`, `secret`, `hash`, `salt`…) and the JSON / Mixed / object fields; `[]` = all
-  when nothing is hidden).
+  guessed `list_view_fields` (first-level fields minus the masked ones and the JSON / Mixed /
+  object fields; `[]` = all when nothing is left out).
 
 **Data API**
 

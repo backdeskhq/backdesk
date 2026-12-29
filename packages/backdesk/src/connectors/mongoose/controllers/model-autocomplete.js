@@ -15,8 +15,10 @@ module.exports = _conf => {
     }
 
     const keys = fnHelper.getModelProperties(currentModel);
-    const defaultFieldsToSearchIn = keys.filter(key => ['String'].includes(key.type)).map(key => key.path);
-    const defaultFieldsToFetch = keys.filter(key => !key.path.includes('.')).map(key => key.path);
+    // Never a masked field: neither searched nor part of a label
+    const searchablePaths = fnHelper.getSchemaPaths(currentModel);
+    const defaultFieldsToSearchIn = keys.filter(key => ['String'].includes(key.type) && searchablePaths.includes(key.path)).map(key => key.path);
+    const defaultFieldsToFetch = keys.filter(key => !key.path.includes('.') && searchablePaths.includes(key.path)).map(key => key.path);
 
     const fieldsToSearchIn = refFields[modelName] ? refFields[modelName].split(' ') : defaultFieldsToSearchIn;
     const fieldsToFetch = refFields[modelName] ? refFields[modelName].split(' ') : defaultFieldsToFetch;

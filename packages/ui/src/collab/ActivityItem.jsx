@@ -1,7 +1,7 @@
 import React from "react";
 import moment from "moment";
 import { useNavigate } from "react-router";
-import { Activity, Check, MessageSquare, Pencil, Plus, Trash2, Zap } from "lucide-react";
+import { Activity, Check, Eye, MessageSquare, Pencil, Plus, Trash2, Zap } from "lucide-react";
 import { Avatar, Button, Tooltip, cn } from "@/ui";
 
 import activityHelper from "../helpers/activity";
@@ -15,7 +15,7 @@ import { appHref } from "../helpers/runtime";
 // context "feed": the collaboration page, the items are named and linked
 // context "item": the activity column of an item page, the item is implicit ("updated this item")
 
-const typeIcons = { create: Plus, update: Pencil, delete: Trash2, action: Zap, thread: MessageSquare };
+const typeIcons = { create: Plus, update: Pencil, delete: Trash2, action: Zap, reveal: Eye, thread: MessageSquare };
 
 export const userName = (user) =>
   user ? `${user.firstname || ""} ${user.lastname || ""}`.trim() || "Unknown user" : "Unknown user";
@@ -89,6 +89,24 @@ const describe = (activity, context) => {
             on the {modelName}
             <ItemLinks activity={activity} />
           </>
+        )}
+      </>
+    );
+  }
+  // The masked value of a field was read (fields declared `access: 'reveal'`)
+  if (activity.type === "reveal") {
+    const names = (activity.fields || []).map((name) => modelsUtils.getFieldLabel(activity.model_slug, name));
+    return (
+      <>
+        revealed <span className="font-medium text-foreground">{names.join(", ") || "a masked field"}</span>
+        {context === "feed" ? (
+          <>
+            {" "}
+            of the {modelName}
+            <ItemLinks activity={activity} />
+          </>
+        ) : (
+          " of this item"
         )}
       </>
     );

@@ -10,6 +10,8 @@ module.exports = _conf => {
 
     // General
     getModelProperties: fnHelper.getModelProperties,
+    // Fields the schema keeps out of the queries (`select: false`): hidden unless the configuration shows them
+    getUnselectedFields: fnHelper.getUnselectedFields,
     getModelRealname: fnHelper.getModelRealname,
     getModelRelationships: fnHelper.getModelAssociations,
     getModelPrimaryKeys: fnHelper.getModelPrimaryKeys,

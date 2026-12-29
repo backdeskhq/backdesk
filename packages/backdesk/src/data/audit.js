@@ -30,7 +30,7 @@ const feedRefsForItem = (modelSlug, itemId) => {
 const feedPrefix = modelSlug => `${modelSlug}:`;
 
 module.exports = ({ store }) => {
-  // entry = { type: 'create'|'update'|'delete'|'action', model_slug, item_ids, user_id?, action_code?, fields?, agent? }
+  // entry = { type: 'create'|'update'|'delete'|'action'|'reveal', model_slug, item_ids, user_id?, action_code?, fields?, agent? }
   const write = async entry => {
     const itemIds = (Array.isArray(entry.item_ids) ? entry.item_ids : [])
       .filter(id => id !== null && typeof id !== 'undefined')
@@ -54,7 +54,8 @@ module.exports = ({ store }) => {
     if (entry.type === 'action') {
       data.action_code = entry.action_code;
     }
-    if (entry.type === 'update' && Array.isArray(entry.fields)) {
+    // The names of the fields that were changed, or whose masked value was revealed: never a value
+    if (['update', 'reveal'].includes(entry.type) && Array.isArray(entry.fields)) {
       data.fields = entry.fields.map(String).slice(0, 200);
     }
     if (entry.agent) {

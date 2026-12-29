@@ -3,6 +3,7 @@ const moment = require('moment');
 
 const compositeHelper = require('./composite');
 const pjson = require('../../../../package.json');
+const fields = require('../../../fields');
 
 // The ORM is NEVER required here: it is reached through the models given by the host app
 // (model.sequelize and model.sequelize.constructor), so that there is one copy of Sequelize in the process.
@@ -163,7 +164,8 @@ module.exports = _conf => {
     return model.name;
   };
 
-  const getAttributes = model => {
+  // Every attribute the model declares, the hidden ones included
+  const getAllAttributes = model => {
     if (!model) {
       return {};
     }
@@ -171,6 +173,59 @@ module.exports = _conf => {
       return model.getAttributes() || {};
     }
     return model.rawAttributes || {};
+  };
+
+  const getAllAttributeNames = model => Object.keys(getAllAttributes(model));
+
+  // The access levels of the fields of a model, decided at boot (src/fields.js, src/app/declared.js)
+  const getFieldAccess = model => {
+    const match = models().find(mc => mc.model === model) ||
+      models().find(mc => !!mc.model && !!model && mc.model.name === model.name && mc.model.tableName === model.tableName);
+    return fields.accessOf(match);
+  };
+
+  // The attributes of the model without the hidden ones: for the rest of the code they do not exist
+  // (not described, not fetched, not filtered on, not sorted on, not written)
+  const getAttributes = model => {
+    const attributes = getAllAttributes(model);
+    const access = getFieldAccess(model);
+    if (!access.hidden.length) {
+      return attributes;
+    }
+    const visible = {};
+    Object.keys(attributes).forEach(key => {
+      if (!fields.isHidden(access, key)) {
+        visible[key] = attributes[key];
+      }
+    });
+    return visible;
+  };
+
+  // The attributes whose value may leave the database: neither hidden nor masked
+  const getReadableAttributeNames = model => {
+    const access = getFieldAccess(model);
+    return Object.keys(getAttributes(model)).filter(key => !fields.isUnreadable(access, key));
+  };
+
+  // Replaces the masked values of a fetched item by { type: 'masked' }
+  const maskRecord = (model, item) => {
+    return fields.maskRecord(getFieldAccess(model), item);
+  };
+
+  // The attributes the model itself keeps out of its queries (the `attributes` of its default scope)
+  const getUnselectedFields = model => {
+    const scope = model && model.options && model.options.defaultScope;
+    const scoped = scope && typeof scope === 'object' ? scope.attributes : null;
+    const names = Object.keys(getAllAttributes(model));
+    if (Array.isArray(scoped)) {
+      // A list of attributes: the others are left out
+      const kept = scoped.map(entry => (Array.isArray(entry) ? entry[1] : entry)).filter(entry => typeof entry === 'string');
+      return names.filter(name => !kept.includes(name));
+    }
+    if (scoped && Array.isArray(scoped.exclude)) {
+      return names.filter(name => scoped.exclude.includes(name));
+    }
+    return [];
   };
 
   // "INTEGER", "STRING", "DATEONLY", "VIRTUAL"...
@@ -195,10 +250,12 @@ module.exports = _conf => {
     return Object.keys(getAttributes(model));
   };
 
-  // The attributes stored in a column: the only ones allowed in a filter, a search, a sort or a chart
+  // The attributes stored in a column whose value may be read: the only ones allowed in a filter, a
+  // search, a sort or an aggregate (a query on a masked field would give its value away)
   const getColumnNames = model => {
     const attributes = getAttributes(model);
-    return Object.keys(attributes).filter(key => getTypeKey(attributes[key]) !== 'VIRTUAL');
+    const access = getFieldAccess(model);
+    return Object.keys(attributes).filter(key => getTypeKey(attributes[key]) !== 'VIRTUAL' && !fields.isUnreadable(access, key));
   };
 
   const isValidAttribute = (model, path) => {
@@ -288,6 +345,7 @@ module.exports = _conf => {
     const modelFields = [];
     const modelProps = getAttributes(model);
     const primaryKeys = getModelPrimaryKeys(model);
+    const access = getFieldAccess(model);
 
     Object.keys(modelProps).forEach(key => {
       const type = getTypeKey(modelProps[key]);
@@ -296,6 +354,12 @@ module.exports = _conf => {
         path: key,
         type: sequelizeDatatypes[type] ? sequelizeDatatypes[type] : type
       };
+
+      // 'read', 'reveal' or 'masked': left out when the field is shown and edited
+      const level = fields.levelOf(access, key);
+      if (level !== 'write') {
+        property.access = level;
+      }
 
       // Required option (a value the database generates is not asked for)
       const isGenerated = modelProps[key].autoIncrement === true || typeof modelProps[key].defaultValue !== 'undefined';
@@ -441,7 +505,9 @@ module.exports = _conf => {
       return null;
     }
 
-    const validFields = _.uniq(value.split(' ').filter(field => isValidAttribute(model, field)));
+    // Never a masked field: its value would show in the label
+    const access = getFieldAccess(model);
+    const validFields = _.uniq(value.split(' ').filter(field => isValidAttribute(model, field) && !fields.isUnreadable(access, field)));
     return validFields.length ? validFields : null;
   };
 
@@ -987,6 +1053,11 @@ module.exports = _conf => {
     getModelPrimaryKeys,
     getModelRealname,
     getModelProperties,
+    getFieldAccess,
+    getUnselectedFields,
+    getReadableAttributeNames,
+    getAllAttributeNames,
+    maskRecord,
     getModelRefFields,
     getAttributeNames,
     getColumnNames,

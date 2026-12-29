@@ -217,6 +217,14 @@ const backdesk = (options = {}) => {
   // Never throws: what is wrong is reported in the console and skipped.
   const declared = require('./src/app/declared');
   const warnConfig = message => console.warn(`${brand.logPrefix} ${message}`);
+  // First, the access to the fields: from here on a hidden field is not described any more
+  const closedByDefault = declared.readFieldAccess(conf, api, options.modelSettings, warnConfig);
+  if (closedByDefault.length) {
+    const [slug, ...path] = closedByDefault[0].field.split('.');
+    log(`${brand.logPrefix} Fields whose value stays in the database: ${closedByDefault.map(entry => `${entry.field} (${entry.access})`).join(', ')}. ` +
+      `To change one: modelSettings: { ${slug}: { fields: [{ name: '${path.join('.')}', access: 'reveal' }] } } ` +
+      `('write', 'read', 'reveal', 'masked' or 'hidden')`);
+  }
   conf.modelSettings = declared.readModelSettings(conf, api, options.modelSettings, warnConfig);
   conf.dashboards = declared.readDashboards(conf, options.dashboards, warnConfig);
   // The `query` functions of the charts, by block id

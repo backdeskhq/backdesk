@@ -15,7 +15,7 @@ const SCAN_CHUNK = 500;
 const SCAN_MAX = 100000;
 const MAX_CONTENT_LENGTH = 5000;
 const MAX_INBOX = 200;
-const DATA_TYPES = ['create', 'update', 'delete', 'action'];
+const DATA_TYPES = ['create', 'update', 'delete', 'action', 'reveal'];
 const LAST_SEEN_SECTIONS = ['all', 'data', 'discussions', 'mentions'];
 
 module.exports = ({ conf, store, auth }) => {

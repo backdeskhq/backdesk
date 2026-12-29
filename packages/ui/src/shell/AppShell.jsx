@@ -77,6 +77,8 @@ const AppShell = ({ status }) => {
         cacheHelper.set("perm_ui", data.perm_ui);
         cacheHelper.set("models", availableModels);
         cacheHelper.set("features", data.features || {});
+        // How this user confirms who they are before a masked value is revealed (null: they cannot)
+        cacheHelper.set("confirm_with", data.confirm_with || null);
         cacheHelper.set("external_auth", status.external_auth === true);
         cacheHelper.set("logout_url", status.logout_url || null);
 

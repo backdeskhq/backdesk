@@ -14,7 +14,10 @@ module.exports = _conf => {
 
     const keys = fnHelper.getModelProperties(currentModel);
     const defaultFieldsToFetch = keys.map(key => key.path);
-    const validFieldsToFetch = fnHelper.keepValidFieldPaths(currentModel, fieldsToFetch);
+    // User provided: only the fields that are described are kept
+    const validFieldsToFetch = Array.isArray(fieldsToFetch)
+      ? fieldsToFetch.filter(field => defaultFieldsToFetch.includes(field))
+      : [];
     const fieldsToFetchSafe = validFieldsToFetch.length ? validFieldsToFetch : defaultFieldsToFetch;
 
     // Build ref fields for the model (for mongoose population purpose)
@@ -36,7 +39,7 @@ module.exports = _conf => {
       return res.status(403).json({ message: 'Item not found' });
     }
 
-    data = fnHelper.refFields(data, fieldsToPopulate);
+    data = fnHelper.maskRecord(currentModel, fnHelper.refFields(data, fieldsToPopulate));
 
     res.json({
       data

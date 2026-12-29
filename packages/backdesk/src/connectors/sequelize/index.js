@@ -23,6 +23,8 @@ module.exports = _conf => {
 
     // General
     getModelProperties: fnHelper.getModelProperties,
+    // Attributes the default scope of a model leaves out: hidden unless the configuration shows them
+    getUnselectedFields: fnHelper.getUnselectedFields,
     getModelRealname: fnHelper.getModelRealname,
     getModelRelationships: fnHelper.getModelAssociations,
     getModelPrimaryKeys: fnHelper.getModelPrimaryKeys,
@@ -50,7 +52,9 @@ module.exports = _conf => {
       // Only the fields whose column has another name
       const columns = {};
       const attributes = typeof model.getAttributes === 'function' ? model.getAttributes() : model.rawAttributes || {};
-      Object.keys(attributes).forEach(name => {
+      // The hidden fields are not described
+      const visible = fnHelper.getAttributeNames(model);
+      Object.keys(attributes).filter(name => visible.includes(name)).forEach(name => {
         if (attributes[name] && attributes[name].field && attributes[name].field !== name) {
           columns[name] = attributes[name].field;
         }

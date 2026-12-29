@@ -11,6 +11,7 @@ import modelsUtils from "../helpers/models";
 import randomColor from "randomcolor";
 import { JsonBlock, jsonSummary } from "./JsonBlock";
 import { appHref } from "../helpers/runtime";
+import { MaskDots, isMasked } from "./MaskedValue";
 
 // Value of a field, in the lists (concat = true: compact) and in the item page (concat = false: full)
 
@@ -120,6 +121,11 @@ const FieldValue = (props) => {
   // Important to be here, some case need to know if value is undefined or not
   if (typeof value === "undefined" || value === null || value === "") {
     return <span className="text-disabled">—</span>;
+  }
+
+  // The value stayed on the server (`access: 'masked'` or `'reveal'`)
+  if (isMasked(value)) {
+    return <MaskDots />;
   }
 
   const shorten = (text) =>

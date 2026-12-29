@@ -61,7 +61,11 @@ const DataTable = (props) => {
 
   // Simple fields only: nested paths and actions can't be sorted by the server
   const isSortable = (column) =>
-    !!props.onSort && column.type === "field" && typeof column.attr === "string" && !column.attr.includes(".");
+    !!props.onSort &&
+    column.type === "field" &&
+    typeof column.attr === "string" &&
+    !column.attr.includes(".") &&
+    modelsUtils.isQueryableField(props.modelSlug, column.attr);
 
   const itemPath = (id) => modelsUtils.getModelItemPath(props.modelSlug, id, true, props.activeSegment);
 

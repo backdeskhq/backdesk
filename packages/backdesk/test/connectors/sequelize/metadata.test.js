@@ -23,6 +23,7 @@ describe('connector interface', () => {
       'getModelRelationships',
       'getModelStorage',
       'getModelWhereClause',
+      'getUnselectedFields',
       'modelAggregate',
       'modelDeleteSome',
       'modelGetAll',
