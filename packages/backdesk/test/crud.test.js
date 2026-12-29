@@ -97,6 +97,13 @@ describe('CRUD on the Mongoose connector', () => {
     const regex = await owner.get('/admin/api/models/customers').query({ search: '.*' });
     expect(regex.body.data).toEqual([]);
 
+    // Several values of a field in one filter; a single value or an empty list is refused by the API
+    const oneOf = value => ({ filters: JSON.stringify({ operator: 'and', list: [{ field: 'status', operator: 'is_one_of', value }] }) });
+    const several = await owner.get('/admin/api/models/orders').query(oneOf(['pending', 'shipped']));
+    expect(several.body.data.map(o => o.reference).sort()).toEqual(['ORD-2', 'ORD-4']);
+    expect((await owner.get('/admin/api/models/orders').query(oneOf('pending'))).status).toBe(400);
+    expect((await owner.get('/admin/api/models/orders').query(oneOf([]))).status).toBe(400);
+
     // The orders of "Ada Lovelace": found by the name the list shows for the customer
     const byReference = await owner.get('/admin/api/models/orders').query({ search: 'lovelace' });
     expect(byReference.body.data.map(o => o.reference).sort()).toEqual(['ORD-1', 'ORD-2']);
@@ -260,6 +267,22 @@ describe('CRUD on the Mongoose connector', () => {
     expect(csv.body).toMatchObject({ action: 'download', filename: 'export-customers.csv' });
     expect(csv.body.data.split('\n')).toHaveLength(3);
     expect(csv.body.data).toContain('"Ada Lovelace"');
+
+    // A whole list, as it is filtered, searched and cut by a segment: no id to give
+    const exportAll = data => owner.post('/admin/api/models/customers/export_csv').set(XHR).send({ data: { all: true, ...data } });
+    const everything = await exportAll({});
+    expect(everything.body).toMatchObject({ action: 'download', count: 3, truncated: false });
+    const filtered = await exportAll({ filters: { operator: 'and', list: [{ field: 'plan', operator: 'is', value: 'pro' }] } });
+    expect(filtered.body.count).toBe(2);
+    expect(filtered.body.data).toContain('"Ada Lovelace"');
+    expect(filtered.body.data).not.toContain('"Alan Turing"');
+    expect((await exportAll({ search: 'grace' })).body.count).toBe(1);
+    expect((await exportAll({ segment: 'vip' })).body.count).toBe(1);
+    // Through a reference, like the list: the orders of Ada Lovelace
+    const orders = await owner.post('/admin/api/models/orders/export_csv').set(XHR).send({ data: { all: true, search: 'lovelace', fields: ['reference', 'customer'] } });
+    expect(orders.body.count).toBe(2);
+    expect((await exportAll({ filters: { operator: 'and', list: [{ field: '$where', operator: 'is', value: '1' }] } })).status).toBe(400);
+    expect((await exportAll({ search: 'nobody-has-this-name' })).status).toBe(403);
 
     // Formulas are neutralized, not the negative amounts Postgres and MySQL give as strings
     const { neutralize } = require('../src/data/export');

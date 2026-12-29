@@ -12,6 +12,8 @@ module.exports = _conf => {
     getModelProperties: fnHelper.getModelProperties,
     // Fields the schema keeps out of the queries (`select: false`): hidden unless the configuration shows them
     getUnselectedFields: fnHelper.getUnselectedFields,
+    // Dates the ORM writes itself (createdAt, updatedAt): read-only unless the configuration opens them
+    getManagedFields: fnHelper.getManagedFields,
     getModelRealname: fnHelper.getModelRealname,
     getModelRelationships: fnHelper.getModelAssociations,
     getModelPrimaryKeys: fnHelper.getModelPrimaryKeys,

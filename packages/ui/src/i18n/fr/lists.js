@@ -81,4 +81,8 @@ export default {
   "was in previous week": "était la semaine précédente",
   "was in previous month": "était le mois précédent",
   "was in previous year": "était l'année précédente",
+  // Filter on several values, export of a whole list
+  "is one of": "est l'un de",
+  "{count} item has been exported": ["{count} élément a été exporté", "{count} éléments ont été exportés"],
+  "Only the first {count} items have been exported": "Seuls les {count} premiers éléments ont été exportés",
 };

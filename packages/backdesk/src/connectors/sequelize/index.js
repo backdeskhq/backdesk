@@ -25,6 +25,8 @@ module.exports = _conf => {
     getModelProperties: fnHelper.getModelProperties,
     // Attributes the default scope of a model leaves out: hidden unless the configuration shows them
     getUnselectedFields: fnHelper.getUnselectedFields,
+    // Dates the ORM writes itself (createdAt, updatedAt, deletedAt): read-only unless the configuration opens them
+    getManagedFields: fnHelper.getManagedFields,
     getModelRealname: fnHelper.getModelRealname,
     getModelRelationships: fnHelper.getModelAssociations,
     getModelPrimaryKeys: fnHelper.getModelPrimaryKeys,

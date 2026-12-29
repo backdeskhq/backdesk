@@ -1,5 +1,5 @@
-import { ListFilter, Search, X } from "lucide-react";
-import { Button, CountBadge, InputWithIcon, SegmentButton, cn } from "@/ui";
+import { Download, ListFilter, Loader2, Search, X } from "lucide-react";
+import { Button, CountBadge, InputWithIcon, SegmentButton, Tooltip, cn } from "@/ui";
 import { t } from "@/i18n";
 
 // Bar above a data list: segments on the left, search and filters on the right
@@ -13,6 +13,9 @@ const ListToolbar = ({
   searchPlaceholder,
   filtersCount = 0,
   onOpenFilters,
+  // Exports the whole list as it is searched and filtered (optional)
+  onExport,
+  exporting = false,
   embedded = false,
 }) => (
   <div
@@ -51,6 +54,13 @@ const ListToolbar = ({
       <ListFilter /> {t("Filter")}
       {filtersCount > 0 && <CountBadge>{filtersCount}</CountBadge>}
     </Button>
+    {onExport && (
+      <Tooltip label={t("Export CSV")}>
+        <Button size="icon" aria-label={t("Export CSV")} onClick={onExport} disabled={exporting}>
+          {exporting ? <Loader2 className="animate-spin" /> : <Download />}
+        </Button>
+      </Tooltip>
+    )}
   </div>
 );
 

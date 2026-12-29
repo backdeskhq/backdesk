@@ -12,6 +12,10 @@ import { cleanFilters, operatorLabel, operatorNeedsValue } from "./QueryBuilderL
 // filters: { operator: "and" | "or", list }; onChange(filters) applies what is left
 
 const valueText = (field, value) => {
+  // The values of an "is one of" filter
+  if (Array.isArray(value)) {
+    return value.map(String).join(", ");
+  }
   if (value !== null && typeof value === "object") {
     // A referenced item chosen in the filter: { value, label }
     return String(value.label || value.value || "");

@@ -13,7 +13,7 @@ import {
   ToggleLeft,
   X,
 } from "lucide-react";
-import { Button, Input, NativeSelect, Select, cn } from "@/ui";
+import { Button, CreatableSelect, Input, NativeSelect, Select, cn } from "@/ui";
 
 import cacheHelper from "../helpers/cache";
 import modelsUtils from "../helpers/models";
@@ -30,6 +30,8 @@ const operatorList = _.keyBy(
   [
     { value: "is", label: msg("is"), needValueField: true },
     { value: "is_not", label: msg("is not"), needValueField: true },
+    // Several values at once: its value is a list
+    { value: "is_one_of", label: msg("is one of"), needValueField: true },
 
     { value: "is_present", label: msg("is present"), needValueField: false },
     { value: "is_blank", label: msg("is blank"), needValueField: false },
@@ -68,7 +70,8 @@ export const operatorLabel = (operator) => (operatorList[operator] ? t(operatorL
 export const operatorNeedsValue = (operator) => doesOperatorNeedValueField(operator);
 
 // A filter is applied once it has a field, an operator and, when the operator needs one, a value
-const hasValue = (value) => value !== undefined && value !== null && value !== "";
+const hasValue = (value) =>
+  Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null && value !== "";
 const isComplete = (line) =>
   !!line.field && !!line.operator && (!doesOperatorNeedValueField(line.operator) || hasValue(line.value));
 
@@ -128,11 +131,18 @@ const getOperators = (currentField) => {
   if (currentField.type?.toLowerCase() === "objectid") {
     return [operatorList.is, operatorList.is_not];
   } else if (currentField.type === "String" && currentField.enum) {
-    return [operatorList.is, operatorList.is_not, operatorList.is_present, operatorList.is_blank];
+    return [
+      operatorList.is,
+      operatorList.is_not,
+      operatorList.is_one_of,
+      operatorList.is_present,
+      operatorList.is_blank,
+    ];
   } else if (currentField.type === "String") {
     return [
       operatorList.is,
       operatorList.is_not,
+      operatorList.is_one_of,
       operatorList.starts_with,
       operatorList.ends_with,
       operatorList.contains,
@@ -146,6 +156,7 @@ const getOperators = (currentField) => {
     return [
       operatorList.is,
       operatorList.is_not,
+      operatorList.is_one_of,
       operatorList.is_greater_than,
       operatorList.is_less_than,
       operatorList.is_present,
@@ -231,8 +242,42 @@ const QueryBuilderLines = ({ modelSlug, data, onChange, level = 1, focusFirst = 
     if (!currentField || !doesOperatorNeedValueField(line.operator)) {
       return null;
     }
-    const modelRefSlug = currentField.ref ? utils.getModelSlug(currentField.ref) : null;
+
     const autoFocus = focus?.key === key && focus.on === "value";
+
+    // "is one of": several values, picked in the list of an enum or typed one by one
+    if (line.operator === "is_one_of") {
+      const values = Array.isArray(line.value) ? line.value : [];
+      const selected = values.map((value) => ({ value, label: String(value) }));
+      const onValues = (options) => updateLine(key, { value: (options || []).map((option) => option.value) });
+      if (currentField.enum) {
+        return (
+          <Select
+            isMulti
+            name="value"
+            options={currentField.enum.map((value) => ({ value, label: value }))}
+            value={selected}
+            onChange={onValues}
+            placeholder={t("Select one or several values…")}
+            autoFocus={autoFocus}
+            openMenuOnFocus={autoFocus}
+          />
+        );
+      }
+      return (
+        <CreatableSelect
+          isMulti
+          name="value"
+          value={selected}
+          onChange={onValues}
+          placeholder={t("Type a value and press Enter…")}
+          formatCreateLabel={(input) => t("Add “{value}”", { value: input })}
+          noOptionsMessage={() => t("Type a value and press Enter")}
+          autoFocus={autoFocus}
+        />
+      );
+    }
+    const modelRefSlug = currentField.ref ? utils.getModelSlug(currentField.ref) : null;
 
     // refPath fields are not managed yet
     if (modelRefSlug) {

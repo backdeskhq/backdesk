@@ -48,7 +48,7 @@ const DATABASES = {
 };
 
 const FILTER_OPERATORS = [
-  'is', 'is_not',
+  'is', 'is_not', 'is_one_of',
   'is_true', 'is_false',
   'is_present', 'is_blank',
   'starts_with', 'ends_with', 'contains', 'not_contains',
@@ -231,6 +231,28 @@ module.exports = _conf => {
       return names.filter(name => scoped.exclude.includes(name));
     }
     return [];
+  };
+
+  // The dates Sequelize writes itself (`timestamps`, `paranoid`): createdAt, updatedAt, deletedAt, under
+  // the names the model gives them. Nobody types them: read-only unless the configuration says otherwise.
+  const getManagedFields = model => {
+    const options = (model && model.options) || {};
+    if (options.timestamps === false) {
+      return [];
+    }
+    const names = Object.keys(getAllAttributes(model));
+    const nameOf = (option, fallback) => (typeof options[option] === 'string' ? options[option] : fallback);
+    const managed = [];
+    if (options.createdAt !== false) {
+      managed.push(nameOf('createdAt', 'createdAt'));
+    }
+    if (options.updatedAt !== false) {
+      managed.push(nameOf('updatedAt', 'updatedAt'));
+    }
+    if (options.paranoid === true && options.deletedAt !== false) {
+      managed.push(nameOf('deletedAt', 'deletedAt'));
+    }
+    return managed.filter(name => names.includes(name));
   };
 
   // "INTEGER", "STRING", "DATEONLY", "VIRTUAL"...
@@ -773,8 +795,15 @@ module.exports = _conf => {
     if (!FILTER_OPERATORS.includes(operator)) {
       throw new QueryError(`Invalid filter operator "${typeof operator === 'string' ? operator : ''}"`);
     }
-    // Only scalar values: an object would be read by Sequelize as a condition
-    if (rule.value !== null && typeof rule.value === 'object') {
+    // Only scalar values: an object would be read by Sequelize as a condition.
+    // `is_one_of` takes a list of them.
+    const isScalarValue = value => value === null || typeof value !== 'object';
+    if (operator === 'is_one_of') {
+      if (!Array.isArray(rule.value) || !rule.value.length || !rule.value.every(value => value !== null && isScalarValue(value))) {
+        throw new QueryError(`Invalid values for the field "${field}"`);
+      }
+    }
+    else if (!isScalarValue(rule.value)) {
       throw new QueryError(`Invalid value for the field "${field}"`);
     }
 
@@ -803,6 +832,9 @@ module.exports = _conf => {
       }
       // "<>" is never true for a null in SQL: the items without value are not the given value
       return { [field]: { [Op.or]: [{ [Op.ne]: castValue(rule.value, type, field) }, isNull] } };
+    }
+    else if (operator === 'is_one_of') {
+      return { [field]: { [Op.in]: rule.value.map(value => castValue(value, type, field)) } };
     }
     // Boolean
     else if (operator === 'is_true') {
@@ -1094,6 +1126,7 @@ module.exports = _conf => {
     getModelProperties,
     getFieldAccess,
     getUnselectedFields,
+    getManagedFields,
     getReadableAttributeNames,
     getAllAttributeNames,
     maskRecord,

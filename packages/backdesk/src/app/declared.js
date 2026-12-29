@@ -134,7 +134,8 @@ const effectiveSettings = (conf, api, modelConfig) => {
 //   2. `hidden` when the model keeps the field out of its own queries (Mongoose `select: false`,
 //      `attributes` of a Sequelize default scope)
 //   3. `masked` when its name is the one of a secret (password, token, hash, secret, salt, api key...)
-//   4. `write`
+//   4. `read` when the ORM writes it itself (createdAt, updatedAt, deletedAt of its `timestamps`)
+//   5. `write`
 //
 // -> [{ field: '<slug>.<field>', access }]: the fields closed by 2 and 3, which nobody asked for.
 // Never throws.
@@ -149,6 +150,7 @@ const readFieldAccess = (conf, api, input, warn) => {
       const { properties, primaryKeys } = describe(api, modelConfig);
       const paths = properties.map(property => property.path);
       const unselected = typeof api.getUnselectedFields === 'function' ? api.getUnselectedFields(modelConfig.model) || [] : [];
+      const managed = typeof api.getManagedFields === 'function' ? api.getManagedFields(modelConfig.model) || [] : [];
       const isPrimaryKey = name => name === '_id' || primaryKeys.includes(name);
 
       // What the configuration says: name -> level. A nested object can be named as a whole
@@ -186,9 +188,13 @@ const readFieldAccess = (conf, api, input, warn) => {
         else if (!isPrimaryKey(path) && fieldRules.looksSensitive(property)) {
           level = 'masked';
         }
+        else if (managed.includes(path)) {
+          level = 'read';
+        }
         if (level !== 'write') {
           levels[path] = level;
-          if (!name) {
+          // Only the fields whose value is withheld are worth a line in the console
+          if (!name && level !== 'read') {
             closedByDefault.push({ field: `${slug}.${path}`, access: level });
           }
         }

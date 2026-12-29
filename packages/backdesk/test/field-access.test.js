@@ -286,3 +286,57 @@ describe('confirming without a password', () => {
     expect((await reveal({ code })).status).toBe(403);
   });
 });
+
+describe('dates the ORM writes itself', () => {
+  let sequelize;
+  let Note;
+  let id;
+
+  beforeAll(async () => {
+    sequelize = new Sequelize({ dialect: 'sqlite', storage: ':memory:', logging: false });
+    Note = sequelize.define('Note', { title: DataTypes.STRING, written_on: DataTypes.DATE }, { tableName: 'notes', updatedAt: 'modified_at' });
+    await sequelize.sync();
+    id = String((await Note.create({ title: 'Hello' })).id);
+  });
+
+  afterAll(async () => {
+    await sequelize.close();
+  });
+
+  const levelsOf = async agent => {
+    const model = (await agent.get('/admin/api/app/bootstrap')).body.models.find(m => m.slug === 'notes');
+    return Object.fromEntries(model.properties.map(property => [property.path, property.access || 'write']));
+  };
+
+  test('createdAt and updatedAt are shown and never written, an ordinary date stays editable', async () => {
+    const { app, admin } = createApp({ models: [{ model: Note, slug: 'notes' }] });
+    const owner = await setupOwner(app, admin);
+    expect(await levelsOf(owner)).toEqual({ id: 'write', title: 'write', written_on: 'write', createdAt: 'read', modified_at: 'read' });
+
+    const refused = await owner.put(`/admin/api/models/notes/${id}`).set(XHR).send({ data: { createdAt: '2001-01-01T00:00:00Z' } });
+    expect(refused.status).toBe(403);
+    const allowed = await owner.put(`/admin/api/models/notes/${id}`).set(XHR).send({ data: { written_on: '2001-01-01T00:00:00Z' } });
+    expect(allowed.status).toBe(200);
+  });
+
+  test('the configuration can open them again', async () => {
+    const { app, admin } = createApp({
+      models: [{ model: Note, slug: 'notes' }],
+      modelSettings: { notes: { fields: [{ name: 'createdAt', access: 'write' }] } }
+    });
+    const owner = await setupOwner(app, admin);
+    expect(await levelsOf(owner)).toMatchObject({ createdAt: 'write', modified_at: 'read' });
+  });
+
+  test('Mongoose: the names the schema gives to its timestamps', () => {
+    const connector = require('../src/connectors/mongoose');
+    const Plain = mongoose.model('ManagedPlain', new mongoose.Schema({ title: String, createdAt: Date }));
+    const Stamped = mongoose.model('ManagedStamped', new mongoose.Schema({ title: String }, { timestamps: true }));
+    const Renamed = mongoose.model('ManagedRenamed', new mongoose.Schema({ title: String }, { timestamps: { createdAt: 'born_at', updatedAt: false } }));
+    const api = connector({ models: [] });
+    // A date field that only looks like a timestamp is an ordinary field
+    expect(api.getManagedFields(Plain)).toEqual([]);
+    expect(api.getManagedFields(Stamped)).toEqual(['createdAt', 'updatedAt']);
+    expect(api.getManagedFields(Renamed)).toEqual(['born_at']);
+  });
+});

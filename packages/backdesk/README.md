@@ -174,6 +174,9 @@ backdesk({
 | `masked` | Shown as `••••••••`: you see that the field exists and whether it is filled, never its value. |
 | `hidden` | Does not exist: not shown, not described to the agents. |
 
+The dates your ORM writes itself (`createdAt`, `updatedAt`, `deletedAt` of its `timestamps`) are `read` unless you
+declare them otherwise.
+
 From `reveal` down, the value stays in your database: it is not sent to the browser, not exported, not searched, and
 neither the API nor an agent can read, filter on or write it. Without any setting, the text fields named like a secret
 (`password`, `token`, `hash`, `secret`, `salt`, `api_key`…) are `masked`, and the fields your model already keeps out

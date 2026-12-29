@@ -106,4 +106,8 @@ export default {
   "was in previous week": "في الأسبوع الماضي",
   "was in previous month": "في الشهر الماضي",
   "was in previous year": "في السنة الماضية",
+  // Filter on several values, export of a whole list
+  "is one of": "أحد القيم التالية",
+  "{count} item has been exported": {"zero": "لم يُصدَّر أي عنصر", "one": "تم تصدير عنصر واحد", "two": "تم تصدير عنصرين", "few": "تم تصدير {count} عناصر", "many": "تم تصدير {count} عنصرًا", "other": "تم تصدير {count} عنصر"},
+  "Only the first {count} items have been exported": "تم تصدير أول {count} عنصر فقط",
 };

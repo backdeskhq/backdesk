@@ -23,12 +23,17 @@ import {
 } from "@/ui";
 import { defaultFilter } from "cmdk";
 import cacheHelper from "../helpers/cache";
+import modelsUtils from "../helpers/models";
 import { useShell, orderDashboards } from "./useShell";
 import { settingsPages, collaborationPages } from "./Sidebar";
 import { logout } from "../auth/session";
 import { t } from "@/i18n";
 
-// ⌘K / Ctrl+K: jump to any page of the app, search in a model, run an action
+// Records found while typing: at most this many models are searched, and this many records shown per model
+const MAX_SEARCHED_MODELS = 8;
+const MAX_RECORDS_PER_MODEL = 4;
+
+// ⌘K / Ctrl+K: jump to any page of the app, open a record by its name, search in a model, run an action
 const CommandPalette = ({ app, uiConfig, goTo }) => {
   const shell = useShell();
   const theme = useTheme();
@@ -65,9 +70,47 @@ const CommandPalette = ({ app, uiConfig, goTo }) => {
   const dashboards = isSectionVisible("dashboard") ? orderDashboards(shell.dashboards) : [];
   const trimmedQuery = query.trim();
 
-  // "Search in" entries always match the typed text and come first, the others use the cmdk filter
+  // The records whose name matches what is typed, model by model: [{ slug, items: [{ label, value }] }].
+  // Asked once the typing pauses; an answer that comes after a newer question is dropped.
+  const [records, setRecords] = React.useState([]);
+  // The highlighted entry (the value of its item): Enter opens it
+  const [selected, setSelected] = React.useState("");
+  const searchedSlugs = models.slice(0, MAX_SEARCHED_MODELS).map((model) => model.slug).join(",");
+  React.useEffect(() => {
+    if (!shell.paletteOpen || trimmedQuery.length < 2 || !searchedSlugs) {
+      setRecords([]);
+      return undefined;
+    }
+    let outdated = false;
+    const timer = setTimeout(() => {
+      Promise.all(
+        searchedSlugs.split(",").map((slug) =>
+          modelsUtils
+            .getAutocomplete(slug, trimmedQuery)
+            .then(({ data }) => ({ slug, items: (data || []).slice(0, MAX_RECORDS_PER_MODEL) }))
+            .catch(() => ({ slug, items: [] }))
+        )
+      ).then((results) => {
+        if (!outdated) {
+          const found = results.filter((result) => result.items.length > 0);
+          setRecords(found);
+          // The first record found takes the highlight: typing a name then Enter opens it
+          if (found.length) {
+            setSelected(`record-${found[0].slug}-${found[0].items[0].value}`);
+          }
+        }
+      });
+    }, 200);
+    return () => {
+      outdated = true;
+      clearTimeout(timer);
+    };
+  }, [trimmedQuery, searchedSlugs, shell.paletteOpen]);
+
+  // The records found and the "Search in" entries always match the typed text (the server chose them)
+  // and come first, the others use the cmdk filter
   const filter = (value, search, keywords) =>
-    value.startsWith("search-in-") ? 1 : defaultFilter(value, search, keywords);
+    value.startsWith("record-") || value.startsWith("search-in-") ? 1 : defaultFilter(value, search, keywords);
 
   // One whole sentence per theme: the word order changes with the language
   const themeCommand = (value) => {
@@ -83,10 +126,31 @@ const CommandPalette = ({ app, uiConfig, goTo }) => {
   };
 
   return (
-    <CommandDialog open={shell.paletteOpen} onOpenChange={shell.setPaletteOpen} filter={filter}>
+    <CommandDialog
+      open={shell.paletteOpen}
+      onOpenChange={shell.setPaletteOpen}
+      filter={filter}
+      value={selected}
+      onValueChange={setSelected}
+    >
       <CommandInput placeholder={t("Search or type a command…")} value={query} onValueChange={setQuery} />
       <CommandList>
         <CommandEmpty>{t("No results for “{query}”", { query: trimmedQuery })}</CommandEmpty>
+
+        {/* Records whose name matches, under the name of their model */}
+        {records.map((result) => (
+          <CommandGroup key={result.slug} heading={cacheHelper.getModelHumanName(result.slug)}>
+            {result.items.map((item) => (
+              <CommandItem
+                key={String(item.value)}
+                value={`record-${result.slug}-${item.value}`}
+                onSelect={run(() => goTo(null, modelsUtils.getModelItemPath(result.slug, item.value)))}
+              >
+                <Database /> <bdi className="truncate">{String(item.label)}</bdi>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        ))}
 
         {/* Search the typed text in a model */}
         {trimmedQuery && models.length > 0 && (

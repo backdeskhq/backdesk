@@ -118,6 +118,21 @@ describe('sort', () => {
   });
 });
 
+describe('filter on several values', () => {
+  it('is_one_of keeps the items whose field is one of the values', async () => {
+    const filters = { operator: 'and', list: [{ field: 'plan', operator: 'is_one_of', value: ['pro', 'enterprise'] }] };
+    expect(sortedIds(await getAll('customers', { filters }))).toEqual([1, 2, 5, 6]);
+    // Numbers are read as numbers
+    const byId = { operator: 'and', list: [{ field: 'id', operator: 'is_one_of', value: ['1', 3] }] };
+    expect(sortedIds(await getAll('customers', { filters: byId }))).toEqual([1, 3]);
+    // Not a list, or a list of objects: refused
+    for (const value of ['pro', [], [{ $ne: null }]]) {
+      const bad = { operator: 'and', list: [{ field: 'plan', operator: 'is_one_of', value }] };
+      expect((await getAll('customers', { filters: bad })).status).toBe(403);
+    }
+  });
+});
+
 describe('search', () => {
   it('searches in the text fields, whatever the case', async () => {
     expect(sortedIds(await getAll('customers', { search: 'ACME' }))).toEqual([1]);

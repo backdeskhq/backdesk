@@ -3,7 +3,7 @@
 const qs = require('qs');
 
 const FILTER_OPERATORS = [
-  'is', 'is_not',
+  'is', 'is_not', 'is_one_of',
   'is_before', 'is_after', 'is_today', 'was_yesterday', 'was_in_previous_week', 'was_in_previous_month', 'was_in_previous_year',
   'is_greater_than', 'is_less_than',
   'is_true', 'is_false',
@@ -15,6 +15,8 @@ const MAX_FILTER_DEPTH = 5;
 const MAX_FILTER_RULES = 100;
 const MAX_FILTER_VALUE_LENGTH = 500;
 const MAX_FIELD_LENGTH = 200;
+// Values of an `is_one_of` filter
+const MAX_FILTER_VALUES = 100;
 
 const safeJsonParse = value => {
   try {
@@ -66,6 +68,13 @@ const isValidFilters = filters => {
       }
       if (!FILTER_OPERATORS.includes(rule.operator)) {
         return false;
+      }
+      // `is_one_of` takes a list of scalars, every other operator one scalar
+      if (rule.operator === 'is_one_of') {
+        const values = rule.value;
+        const valid = Array.isArray(values) && values.length > 0 && values.length <= MAX_FILTER_VALUES &&
+          values.every(value => isScalar(value) && value !== null && (typeof value !== 'string' || value.length <= MAX_FILTER_VALUE_LENGTH));
+        return valid;
       }
       if (typeof rule.value !== 'undefined' && !isScalar(rule.value)) {
         return false;

@@ -466,7 +466,10 @@ What the server does differently from, or in addition to, the contract above.
     | `masked` | yes | `{ type: 'masked' }` | no | no |
     | `hidden` | no | no | no | no |
 
-    Without a declared `access`, a field is `hidden` when the model keeps it out of its own
+    Without a declared `access`, a field is `read` when the ORM writes it itself (the
+    `createdAt`, `updatedAt` and `deletedAt` of its `timestamps`, under the names the model gives
+    them: `getManagedFields` of the connectors; a date column that only looks like one stays
+    `write`), `hidden` when the model keeps it out of its own
     queries (Mongoose `select: false`, `attributes` of a Sequelize default scope), `masked` when
     it is a text or binary field whose name is the one of a secret (a word among `password`,
     `passwd`, `pwd`, `secret`, `token`, `hash`, `salt`, or `api key` / `private key`:
@@ -602,6 +605,14 @@ What the server does differently from, or in addition to, the contract above.
 - `search` also finds the records whose referenced record matches, by the fields that label it
   (the name the list shows for the reference): one more query per reference column, at most 500
   referenced records each. The id of a referenced record is not searched.
+- `is_one_of` is the only operator whose `value` is a list: 1 to 100 scalars, none null.
+- `POST /models/:model/export_csv` takes `{ data: { ids } }` (the selected records) or
+  `{ data: { all: true, search?, filters?, segment?, fields? } }`: every record of a list as it
+  is searched, filtered and cut by a segment. The server pages through the list itself
+  (`modelGetAll`, 1000 at a time) to collect the ids, so the result is the one of the list.
+  `fields` are the columns of the list (they decide which references the search goes through).
+  10,000 records at most; the answer carries `count` and `truncated`. A segment needs
+  `can_use_segments`, like in the list.
 - `filters` are validated (400 `Invalid filters`): known operators, scalar values, fields that
   are not operators, depth 5, 100 rules, 500 characters per value.
 - `PUT /models/:model/:id` (Mongoose) refuses keys starting with `$` and applies `$set`.

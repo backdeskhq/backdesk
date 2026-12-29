@@ -266,6 +266,31 @@ const modelsUtils = {
 
   // Items CSV export -------------------------------------------------------------------
 
+  // Every item of a list as it is searched, filtered and cut by a segment (10,000 at most).
+  // -> { count, truncated }: how many items are in the file, and whether the list had more
+  exportListCSV({ model, search = "", segment = "all", filters = {} }) {
+    const data = { all: true };
+    if (search) {
+      data.search = search;
+    }
+    if (segment && segment !== "all") {
+      data.segment = segment;
+    }
+    if (filters && filters.list && filters.list.length && !_.isEmpty(filters.list[0])) {
+      data.filters = modelsUtils.getCleanFilters(filters);
+    }
+    // The columns of the list: the search goes through the references they show
+    data.fields = modelsUtils
+      .getModelListViewFields(model)
+      .map((element) => (typeof element === "string" ? { type: "field", name: element } : element))
+      .filter((element) => element.type === "field")
+      .map((element) => element.name);
+    return api.post(`/models/${model}/export_csv`, { data }).then((response) => {
+      FileDownload(response.data, response.filename);
+      return { count: response.count, truncated: response.truncated === true };
+    });
+  },
+
   exportItemsCSV(modelSlug, ids) {
     return api.post(`/models/${modelSlug}/export_csv`, { data: { ids } }).then((response) => {
       FileDownload(response.data, response.filename);

@@ -80,4 +80,8 @@ export default {
   "was in previous week": "在上周",
   "was in previous month": "在上个月",
   "was in previous year": "在去年",
+  // Filter on several values, export of a whole list
+  "is one of": "属于其中之一",
+  "{count} item has been exported": {"other": "已导出 {count} 条记录"},
+  "Only the first {count} items have been exported": "仅导出了前 {count} 条记录",
 };

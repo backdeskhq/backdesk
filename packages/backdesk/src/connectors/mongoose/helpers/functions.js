@@ -44,6 +44,24 @@ module.exports = _conf => {
     return Object.keys(paths).filter(key => paths[key] && paths[key].options && paths[key].options.select === false);
   };
 
+  // The dates Mongoose writes itself (`timestamps` option of the schema): createdAt and updatedAt, under
+  // the names the schema gives them. Nobody types them: read-only unless the configuration says otherwise.
+  const getManagedFields = model => {
+    const schema = model && model.schema;
+    const timestamps = schema && schema.options ? schema.options.timestamps : null;
+    if (!timestamps) {
+      return [];
+    }
+    const custom = typeof timestamps === 'object' ? timestamps : {};
+    const managed = [];
+    ['createdAt', 'updatedAt'].forEach(key => {
+      if (custom[key] !== false) {
+        managed.push(typeof custom[key] === 'string' ? custom[key] : key);
+      }
+    });
+    return managed.filter(name => !!schema.paths[name]);
+  };
+
   // The hidden fields are not described: for the rest of the code they do not exist
   const getModelProperties = model => {
     let modelFields = [];
@@ -217,6 +235,9 @@ module.exports = _conf => {
     }
     else if (rule.operator === 'is_not') {
       q[rule.field] = { $ne: toObjectIdIfPossible(rule.value) };
+    }
+    else if (rule.operator === 'is_one_of') {
+      q[rule.field] = { $in: (Array.isArray(rule.value) ? rule.value : []).map(toObjectIdIfPossible) };
     }
     // Date
     else if (rule.operator === 'is_before') {
@@ -673,6 +694,7 @@ module.exports = _conf => {
     getModelProperties,
     getFieldAccess,
     getUnselectedFields,
+    getManagedFields,
     assertFiltersAllowed,
     getReadableProjection,
     maskRecord,

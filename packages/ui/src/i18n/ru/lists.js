@@ -98,4 +98,8 @@ export default {
   "was in previous week": "на прошлой неделе",
   "was in previous month": "в прошлом месяце",
   "was in previous year": "в прошлом году",
+  // Filter on several values, export of a whole list
+  "is one of": "одно из",
+  "{count} item has been exported": {"one": "Экспортирована {count} запись", "few": "Экспортировано {count} записи", "many": "Экспортировано {count} записей", "other": "Экспортировано {count} записи"},
+  "Only the first {count} items have been exported": "Экспортированы только первые записи: {count}",
 };

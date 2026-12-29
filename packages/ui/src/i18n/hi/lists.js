@@ -81,4 +81,8 @@ export default {
   "was in previous week": "पिछले हफ़्ते में था",
   "was in previous month": "पिछले महीने में था",
   "was in previous year": "पिछले साल में था",
+  // Filter on several values, export of a whole list
+  "is one of": "इनमें से एक है",
+  "{count} item has been exported": ["{count} आइटम एक्सपोर्ट किया गया", "{count} आइटम एक्सपोर्ट किए गए"],
+  "Only the first {count} items have been exported": "केवल पहले {count} आइटम एक्सपोर्ट किए गए",
 };

@@ -1,7 +1,7 @@
 import React from "react";
 import { useLocation, useNavigate, useNavigationType, useParams } from "react-router";
 import { useToast } from "@/ui";
-import { t } from "@/i18n";
+import { t, tn } from "@/i18n";
 
 import queryString from "query-string";
 import _ from "lodash";
@@ -595,6 +595,35 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
       });
   };
 
+  // The whole list, as it is searched, filtered and cut by its segment: not only the rows of the page
+  const exportList = () => {
+    setState({ exportingList: true });
+    modelsUtils
+      .exportListCSV({ model: modelSlug, search: state.search, segment: state.segment, filters: state.appliedFiltersData })
+      .then(({ count, truncated }) => {
+        setState({ exportingList: false });
+        toast({
+          position: "top",
+          description: truncated
+            ? t("Only the first {count} items have been exported", { count: utils.formatNumber(count) })
+            : tn("{count} item has been exported", "{count} items have been exported", count),
+          status: truncated ? "warning" : "success",
+          duration: truncated ? 10000 : 5000,
+          isClosable: true,
+        });
+      })
+      .catch((e) => {
+        setState({ exportingList: false });
+        toast({
+          position: "top",
+          description: utils.getErrorMessage(e),
+          status: "error",
+          duration: 10000,
+          isClosable: true,
+        });
+      });
+  };
+
   const exportCSVSelectedItems = () => {
     const ids = getSelectedIds();
 
@@ -735,6 +764,8 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
         searchPlaceholder={t("Search {name}…", { name: modelsUtils.getName(modelSlug, "plural") })}
         filtersCount={filtersCount}
         onOpenFilters={() => setState({ showFilters: true })}
+        onExport={!isEmbedded && state.count > 0 ? exportList : null}
+        exporting={!!state.exportingList}
       />
     );
   };

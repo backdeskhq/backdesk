@@ -81,4 +81,8 @@ export default {
   "was in previous week": "গত সপ্তাহে",
   "was in previous month": "গত মাসে",
   "was in previous year": "গত বছরে",
+  // Filter on several values, export of a whole list
+  "is one of": "এগুলোর যেকোনো একটি",
+  "{count} item has been exported": ["{count}টি আইটেম এক্সপোর্ট করা হয়েছে", "{count}টি আইটেম এক্সপোর্ট করা হয়েছে"],
+  "Only the first {count} items have been exported": "শুধু প্রথম {count}টি আইটেম এক্সপোর্ট করা হয়েছে",
 };

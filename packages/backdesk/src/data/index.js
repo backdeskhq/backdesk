@@ -73,7 +73,8 @@ module.exports = ({ conf, api, auth, middleware, audit, actionsCtrl }) => {
     h(api.modelDeleteSome));
 
   // Other endpoints
-  router.post('/models/:model/export_csv', session, perm.canAccessModel, h(exportCtrl.exportCSV));
+  // `refFields`: an export of a whole list searches through the same references as the list
+  router.post('/models/:model/export_csv', session, perm.canAccessModel, refFields, h(exportCtrl.exportCSV));
 
   return router;
 };

@@ -17,6 +17,7 @@ describe('connector interface', () => {
   it('exposes the same keys as the Mongoose connector (minus the agent store)', () => {
     expect(Object.keys(ctx.api).sort()).toEqual([
       'getAppConfig',
+      'getManagedFields',
       'getModelPrimaryKeys',
       'getModelProperties',
       'getModelRealname',
