@@ -97,6 +97,11 @@ describe('CRUD on the Mongoose connector', () => {
     const regex = await owner.get('/admin/api/models/customers').query({ search: '.*' });
     expect(regex.body.data).toEqual([]);
 
+    // The orders of "Ada Lovelace": found by the name the list shows for the customer
+    const byReference = await owner.get('/admin/api/models/orders').query({ search: 'lovelace' });
+    expect(byReference.body.data.map(o => o.reference).sort()).toEqual(['ORD-1', 'ORD-2']);
+    expect(byReference.body.count).toBe(2);
+
     const filters = { operator: 'and', list: [{ field: 'credit', operator: 'is_greater_than', value: 50 }, { field: 'name', operator: 'starts_with', value: 'a' }] };
     const filtered = await owner.get('/admin/api/models/customers').query({ filters: JSON.stringify(filters) });
     expect(filtered.body.data.map(c => c.name)).toEqual(['Ada Lovelace']);

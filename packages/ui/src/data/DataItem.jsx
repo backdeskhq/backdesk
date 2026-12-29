@@ -500,8 +500,13 @@ const DataItem = (props) => {
   ];
 
   // On large screens the activity is the right column: its section shows the details
-  const displayedSection = () =>
-    state.section === "collaboration" && (activityPanel.isWide || !canCollaborate) ? "details" : state.section;
+  // A section the page does not know (a mistyped or outdated link) shows the details, not an empty page
+  const displayedSection = () => {
+    if (state.section === "collaboration" && (activityPanel.isWide || !canCollaborate)) {
+      return "details";
+    }
+    return ["overview", "details", "relationships", "collaboration"].includes(state.section) ? state.section : "details";
+  };
 
   const _headerButtons = () => {
     const section = displayedSection();

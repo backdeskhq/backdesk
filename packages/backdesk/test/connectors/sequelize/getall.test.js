@@ -126,6 +126,17 @@ describe('search', () => {
     expect(sortedIds(await getAll('customers', { search: 'enterprise' }))).toEqual([2]);
   });
 
+  it('finds the items whose referenced item matches, by the label the list shows', async () => {
+    const headers = { 'am-ref-fields': { customers: 'name' } };
+    // The invoices of "Acme Corp": nothing in an invoice says "acme"
+    expect(sortedIds(await getAll('invoices', { search: 'acme' }, headers))).toEqual([1, 2]);
+    expect((await getAll('invoices', { search: 'acme' }, headers)).body.count).toBe(2);
+    // Without a label, a reference is only an id: nothing to search in
+    expect(sortedIds(await getAll('invoices', { search: 'acme' }))).toEqual([]);
+    // The id of a referenced item is not searched (customer 1 is not "INV-001")
+    expect(sortedIds(await getAll('invoices', { search: 'INV-001' }, headers))).toEqual([1]);
+  });
+
   it('returns the count of the search', async () => {
     const response = await getAll('customers', { search: 'corp', rows: 1 });
     expect(response.body.count).toBe(2);

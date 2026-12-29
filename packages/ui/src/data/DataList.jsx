@@ -18,6 +18,8 @@ import SelectionBar from "./SelectionBar";
 import ListLayout from "./ListLayout";
 
 import FiltersModal from "../modals/FiltersModal";
+import FilterChips from "../filters/FilterChips";
+import { cleanFilters } from "../filters/QueryBuilderLines";
 import RequestErrorModal from "../modals/RequestErrorModal";
 import NeedFieldsModal from "../modals/NeedFieldsModal";
 
@@ -89,6 +91,8 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
       needReload: true,
       segment: defaultSegment,
       search: "",
+      // The filters live in the url (a list can be reloaded, bookmarked and shared with them)
+      appliedFiltersData: defaultFilters,
       page: 1,
       rowsPerPage: modelsUtils.getStoredRowsPerPage(modelSlug),
       order: null,
@@ -109,7 +113,7 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
       if (queryParams.sort) {
         stateToApply.order = modelsUtils.parseSort(queryParams.sort);
       }
-      // Filters of a dashboard widget opened with its "View all" link
+      // The applied filters, also given by the "View all" link of a dashboard widget
       if (queryParams.filters) {
         try {
           stateToApply.appliedFiltersData = JSON.parse(queryParams.filters);
@@ -283,6 +287,13 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
     cacheHelper.set(`state_copy_${modelSlug}`, JSON.parse(JSON.stringify(currState)));
   };
 
+  // The filters stay in the url when the page, the rows per page, the search or the sort change
+  const keepFilters = (queryParams, newQueryParams) => {
+    if (queryParams.filters) {
+      newQueryParams.filters = queryParams.filters;
+    }
+  };
+
   const goToPage = (page) => {
     if (isolatedMode) {
       setState({ page });
@@ -298,6 +309,7 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
       if (queryParams.search) {
         newQueryParams.search = queryParams.search;
       }
+      keepFilters(queryParams, newQueryParams);
 
       // Page
       if (page > 1) {
@@ -338,6 +350,7 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
       if (queryParams.search) {
         newQueryParams.search = queryParams.search;
       }
+      keepFilters(queryParams, newQueryParams);
 
       // Page
       if (queryParams?.page > 1) {
@@ -377,10 +390,11 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
     if (state.search) {
       newQueryParams.search = state.search;
     }
-    const currentSort = (queryString.parse(location.search) || {}).sort;
-    if (currentSort) {
-      newQueryParams.sort = currentSort;
+    const currentParams = queryString.parse(location.search) || {};
+    if (currentParams.sort) {
+      newQueryParams.sort = currentParams.sort;
     }
+    keepFilters(currentParams, newQueryParams);
 
     navigate({ search: queryString.stringify(newQueryParams) });
   };
@@ -409,6 +423,7 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
     if (queryParams.rows) {
       newQueryParams.rows = queryParams.rows;
     }
+    keepFilters(queryParams, newQueryParams);
 
     // Sort (a new sort goes back to the first page)
     if (order) {
@@ -419,11 +434,32 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
   };
 
   const applyFilters = (filters) => {
-    setState({
-      appliedFiltersData: filters,
-      showFilters: false,
-      needReload: true,
+    // Embedded lists (relations of an item, dashboard widgets) share the url of their page: their filters stay local
+    if (isEmbedded) {
+      setState({ appliedFiltersData: filters, showFilters: false, needReload: true });
+      return;
+    }
+
+    // In the url, and back to the first page; the search, the sort and the rows per page are kept
+    const queryParams = queryString.parse(location.search) || {};
+    const newQueryParams = {};
+    ["search", "rows", "sort"].forEach((key) => {
+      if (queryParams[key]) {
+        newQueryParams[key] = queryParams[key];
+      }
     });
+    const cleaned = cleanFilters(filters);
+    if (cleaned.list.length) {
+      newQueryParams.filters = JSON.stringify(cleaned);
+    }
+    const search = queryString.stringify(newQueryParams);
+    if (search === location.search.replace(/^\?/, "")) {
+      // Nothing changes in the url: nothing would reload the list
+      setState({ appliedFiltersData: filters, showFilters: false, needReload: true });
+      return;
+    }
+    setState({ showFilters: false });
+    navigate({ search });
   };
 
   const getSelectedIds = () => {
@@ -660,6 +696,7 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
     if (queryParams.sort) {
       newQueryParams.sort = queryParams.sort;
     }
+    keepFilters(queryParams, newQueryParams);
     navigate({ search: queryString.stringify(newQueryParams) });
   };
 
@@ -676,7 +713,12 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
     ].map((segment) => ({
       ...segment,
       active: (state.segment || "all") === segment.code,
-      onSelect: () => navigate(`${dataRoot}/${modelSlug}/${segment.code}`),
+      // The filters follow from a segment to the other
+      onSelect: () => {
+        const kept = {};
+        keepFilters(queryString.parse(location.search) || {}, kept);
+        navigate({ pathname: `${dataRoot}/${modelSlug}/${segment.code}`, search: queryString.stringify(kept) });
+      },
     }));
   };
 
@@ -800,7 +842,14 @@ const DataList = ({ modelSlug, baseFilter = null, isolatedMode = false }) => {
     <>
       <ListLayout
         embedded={isEmbedded && !isolatedMode}
-        toolbar={!isolatedMode && _searchAndFilters()}
+        toolbar={
+          !isolatedMode && (
+            <>
+              {_searchAndFilters()}
+              <FilterChips modelSlug={modelSlug} filters={state.appliedFiltersData} onChange={applyFilters} />
+            </>
+          )
+        }
         footer={_footerElement}
         overlay={_contextualSelectedBlock()}
       >

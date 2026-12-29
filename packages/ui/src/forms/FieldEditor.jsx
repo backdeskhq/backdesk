@@ -37,6 +37,9 @@ const FieldEditor = (props) => {
   const isRef = !!(fieldProperties.ref || fieldProperties.refPath);
   const value = _.get(data, attr);
   const type = fieldProperties.type || "";
+  // `display_type` of the field in the modelSettings option ("tags", "text"…)
+  const fieldSettings = (modelConfig.fields || []).find((field) => field.name === attr);
+  const displayType = fieldSettings ? fieldSettings.display_type : null;
 
   // Ids are not editable
   if (dbNativeIds.includes(attr)) {
@@ -93,7 +96,8 @@ const FieldEditor = (props) => {
       );
     }
     const text = value || "";
-    return text.length > 100 ? (
+    // A long text: a TEXT column, a field declared `display_type: 'text'`, or a value that is already long
+    return fieldProperties.multiline || displayType === "text" || text.length > 100 ? (
       <Textarea name={attr} value={text} onChange={handleText} rows={5} />
     ) : (
       <Input name={attr} value={text} onChange={handleText} />
@@ -122,6 +126,26 @@ const FieldEditor = (props) => {
 
   if (type === "Number") {
     return <Input type="number" name={attr} value={value ?? ""} onChange={handleText} step="any" />;
+  }
+
+  // A time of the day ("09:30:00")
+  if (type === "Time") {
+    return <Input type="time" step="1" name={attr} value={value || ""} onChange={handleText} />;
+  }
+
+  // A list of texts kept in a JSON column (`display_type: 'tags'`): labels, like an array of strings
+  if (displayType === "tags" && type !== "ArrayOfString" && (value === null || value === undefined || Array.isArray(value))) {
+    return (
+      <CreatableSelect
+        name={attr}
+        isMulti
+        value={(value || []).map((item) => ({ value: item, label: String(item) }))}
+        onChange={(options) => props.handleChange(attr, (options || []).map((option) => option.value))}
+        placeholder={t("Type a value and press Enter…")}
+        formatCreateLabel={(input) => t("Add “{value}”", { value: input })}
+        noOptionsMessage={() => t("Type a value and press Enter")}
+      />
+    );
   }
 
   // Arrays of strings: labels ----------------------------------------------------------
@@ -159,8 +183,9 @@ const FieldEditor = (props) => {
   if (type.startsWith("Array")) {
     return <JsonEditor value={value || []} onChange={(json) => props.handleChange(attr, json)} />;
   }
-  if (type.startsWith("Mixed")) {
-    return <JsonEditor value={value || {}} onChange={(json) => props.handleChange(attr, json)} />;
+  // Mixed and Map (Mongoose), JSON and JSONB (Sequelize): any JSON value, an array included
+  if (type.startsWith("Mixed") || ["JSON", "Map", "Object", "Embedded"].includes(type)) {
+    return <JsonEditor value={value ?? {}} onChange={(json) => props.handleChange(attr, json)} />;
   }
 
   return (

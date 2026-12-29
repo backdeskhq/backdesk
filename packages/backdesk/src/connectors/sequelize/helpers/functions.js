@@ -66,6 +66,8 @@ const MAX_FILTERS_RULES = 200;
 const MAX_ORDER_FIELDS = 5;
 const MAX_SEARCH_WORDS = 5;
 const MAX_SEARCH_LENGTH = 200;
+// Referenced items a search goes through, per reference shown in the list
+const MAX_REFERENCE_MATCHES = 500;
 
 // A request that cannot be turned into a query (unknown field, unknown operator, invalid value)
 class QueryError extends Error {
@@ -362,6 +364,11 @@ module.exports = _conf => {
       const level = fields.levelOf(access, key);
       if (level !== 'write') {
         property.access = level;
+      }
+
+      // A long text (TEXT column): edited in a box of several lines
+      if (type === 'TEXT') {
+        property.multiline = true;
       }
 
       // Required option (a value the database generates is not asked for)
@@ -910,7 +917,8 @@ module.exports = _conf => {
 
   // Every word of the search has to be found in one of the fields ("john doe" matches firstname + lastname),
   // or the search is the primary key of an item
-  const constructSearch = (model, search, fieldsToSearchIn) => {
+  // `withId: false` leaves the primary key out (a search through the label of a referenced model)
+  const constructSearch = (model, search, fieldsToSearchIn, { withId = true } = {}) => {
     const Op = getOp(model);
     const safeSearch = String(search).trim().slice(0, MAX_SEARCH_LENGTH);
     const fields = getSearchFields(model, fieldsToSearchIn);
@@ -927,7 +935,7 @@ module.exports = _conf => {
 
     // If the search is a valid id
     const primaryKeys = getModelPrimaryKeys(model);
-    if (primaryKeys.length === 1 && !fields.includes(primaryKeys[0])) {
+    if (withId && primaryKeys.length === 1 && !fields.includes(primaryKeys[0])) {
       const property = getModelProperties(model).find(p => p.path === primaryKeys[0]);
       if (property && property.type === 'Number' && /^\d{1,15}$/.test(safeSearch)) {
         conditions.push({ [primaryKeys[0]]: Number(safeSearch) });
@@ -939,6 +947,32 @@ module.exports = _conf => {
     }
 
     return { [Op.or]: conditions };
+  };
+
+  // A search also finds the items whose referenced item matches: searching "Müller" in the tickets
+  // finds the tickets of the requester "Lucía Müller", as her name is what the list shows.
+  // One query per reference shown (`includeConfig`), on the fields that label its items.
+  // -> conditions on the foreign keys, to add to the ones of the search with an OR
+  const constructReferenceSearch = async (search, includeConfig) => {
+    const conditions = [];
+    for (const inc of includeConfig) {
+      const target = inc.model;
+      const primaryKeys = getModelPrimaryKeys(target);
+      const labelFields = (inc.labelFields || []).filter(field => isValidFieldPath(target, field) && !primaryKeys.includes(field));
+      if (primaryKeys.length !== 1 || !labelFields.length) {
+        continue;
+      }
+      const matches = await target.findAll({
+        where: constructSearch(target, search, labelFields, { withId: false }),
+        attributes: primaryKeys,
+        limit: MAX_REFERENCE_MATCHES,
+        raw: true
+      });
+      if (matches.length) {
+        conditions.push({ [inc.path]: { [getOp(target).in]: matches.map(match => match[primaryKeys[0]]) } });
+      }
+    }
+    return conditions;
   };
 
   // Order --------------------------------------------------------------------------------
@@ -1075,6 +1109,7 @@ module.exports = _conf => {
     getModelWhereClause,
     getSearchFields,
     constructSearch,
+    constructReferenceSearch,
     getIncludeParams,
     getSequelizeInclude,
     refFields,

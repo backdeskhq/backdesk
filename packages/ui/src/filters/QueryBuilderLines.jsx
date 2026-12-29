@@ -63,6 +63,10 @@ const getOperatorValue = (value) => (operatorList[value] ? operatorOption(operat
 const doesOperatorNeedValueField = (operator) =>
   !!operatorList[operator] && operatorList[operator].needValueField === true;
 
+// For the chips of the applied filters (FilterChips)
+export const operatorLabel = (operator) => (operatorList[operator] ? t(operatorList[operator].label) : operator);
+export const operatorNeedsValue = (operator) => doesOperatorNeedValueField(operator);
+
 // A filter is applied once it has a field, an operator and, when the operator needs one, a value
 const hasValue = (value) => value !== undefined && value !== null && value !== "";
 const isComplete = (line) =>

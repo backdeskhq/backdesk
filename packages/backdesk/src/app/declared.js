@@ -13,7 +13,9 @@ const stableId = blocks.stableId;
 const MAX_ITEMS = 500;
 const MAX_DASHBOARDS = 50;
 const SETTINGS_KEYS = ['singular_name', 'plural_name', 'reference_fields', 'list_view_fields', 'item_view_fields'];
-const DISPLAY_TYPES = ['default', 'image', 'currency', 'bytes'];
+// image, currency, bytes: how a value is shown. tags: a list of texts, shown as labels and edited as such
+// (an array, or a JSON column that holds one). text: a long text, edited in a box of several lines.
+const DISPLAY_TYPES = ['default', 'image', 'currency', 'bytes', 'tags', 'text'];
 
 // Zero-config --------------------------------------------------------------------------
 

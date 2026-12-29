@@ -175,6 +175,24 @@ const FieldValue = (props) => {
 
   const type = fieldProperties.type || "";
 
+  // A list of texts declared `display_type: 'tags'` (a JSON column that holds an array): labels
+  if (matchingField && matchingField.display_type === "tags" && Array.isArray(value)) {
+    if (value.length === 0) {
+      return <span className="text-disabled">—</span>;
+    }
+    const shown = concat ? value.slice(0, 2) : value;
+    return (
+      <span className={cn("inline-flex items-center gap-1", !concat && "flex-wrap")}>
+        {shown.map((item, key) => (
+          <LabelBadge key={key} value={typeof item === "object" ? JSON.stringify(item) : item} />
+        ))}
+        {concat && value.length > shown.length && (
+          <span className="text-2xs text-muted">+{value.length - shown.length}</span>
+        )}
+      </span>
+    );
+  }
+
   // References (ObjectID or Number with a ref) -----------------------------------------
   if (type.toLowerCase() === "objectid" || type === "Number") {
     if ((fieldProperties.ref || fieldProperties.refPath) && value && value.id && value.label) {

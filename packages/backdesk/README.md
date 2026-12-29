@@ -129,7 +129,7 @@ backdesk({
       list_view_fields: ['reference', 'customer', 'total', 'status', { type: 'action', name: 'mark_as_shipped' }],
       item_view_fields: ['reference', 'customer', 'total', 'status', 'created_at'],
       fields: [
-        // display_type: 'image' | 'currency' | 'bytes'
+        // display_type: 'image' | 'currency' | 'bytes' | 'tags' (a list of texts, as labels) | 'text' (a long text)
         { name: 'total', display_name: 'Total', display_type: 'currency', currency_code: 'EUR', amounts_in_cents: true },
         // access: 'write' | 'read' | 'reveal' | 'masked' | 'hidden' (see "Sensitive fields" below)
         { name: 'stripe_id', access: 'read' },

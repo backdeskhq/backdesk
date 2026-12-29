@@ -76,7 +76,7 @@ describe('model properties', () => {
       { path: 'isVerified', type: 'Boolean' },
       { path: 'signupDate', type: 'Date' },
       { path: 'trialEndsOn', type: 'DateOnly' },
-      { path: 'notes', type: 'String' },
+      { path: 'notes', type: 'String', multiline: true },
       { path: 'metadata', type: 'JSON' },
       { path: 'lat', type: 'Number' },
       { path: 'lng', type: 'Number' },

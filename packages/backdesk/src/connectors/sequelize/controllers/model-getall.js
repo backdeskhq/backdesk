@@ -58,7 +58,10 @@ module.exports = _conf => {
     // Search -----------------------------------------------------------------------------
 
     if (search) {
-      queriesArray.push(fnHelper.constructSearch(currentModel, search, fieldsToSearchIn));
+      const searchQuery = fnHelper.constructSearch(currentModel, search, fieldsToSearchIn);
+      // Also the items whose referenced item (as the list shows it) matches
+      const referenceQueries = await fnHelper.constructReferenceSearch(search, includeConfig);
+      queriesArray.push(referenceQueries.length ? { [Op.or]: [searchQuery, ...referenceQueries] } : searchQuery);
     }
 
     // Filters ----------------------------------------------------------------------------

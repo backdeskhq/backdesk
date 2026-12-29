@@ -170,6 +170,9 @@ module.exports = _conf => {
     return getSchemaPaths(model).includes(path);
   };
 
+  // Referenced documents a search goes through, per reference shown in the list
+  const MAX_REFERENCE_MATCHES = 500;
+
   // Maximum number of words used to compute search permutations (n! combinations)
   const MAX_PERMUTATION_WORDS = 4;
 
@@ -463,6 +466,37 @@ module.exports = _conf => {
     return params;
   };
 
+  // A search also finds the documents whose referenced document matches: searching "Müller" in the
+  // tickets finds the tickets of the requester "Lucía Müller", as her name is what the list shows.
+  // One query per reference shown (`fieldsToPopulate`), on the fields that label its documents.
+  // -> conditions on the reference fields, to add to the `$or` of the search
+  const constructReferenceSearch = async (search, keys, fieldsToPopulate) => {
+    const conditions = [];
+    const safeSearch = escapeRegExp(search);
+    for (const populated of fieldsToPopulate) {
+      const key = keys.find(k => k.path === populated.path);
+      const target = key && key.ref ? _conf.models.find(m => m.model && m.model.modelName === key.ref) : null;
+      // A `refPath` reference points to several models: left out
+      if (!target || populated.multipleRefField || typeof populated.select !== 'string') {
+        continue;
+      }
+      const searchable = getSchemaPaths(target.model);
+      const labelFields = populated.select.split(' ').filter(field => field !== '_id' && searchable.includes(field));
+      if (!labelFields.length) {
+        continue;
+      }
+      const matches = await target.model
+        .find({ $or: labelFields.map(field => ({ [field]: { $regex: safeSearch, $options: 'i' } })) })
+        .select('_id')
+        .limit(MAX_REFERENCE_MATCHES)
+        .lean();
+      if (matches.length) {
+        conditions.push({ [populated.path]: { $in: matches.map(match => match._id) } });
+      }
+    }
+    return conditions;
+  };
+
   const getModelWhereClause = (model, idsArray) => {
     return { _id: idsArray };
   };
@@ -643,6 +677,7 @@ module.exports = _conf => {
     getReadableProjection,
     maskRecord,
     constructSearch,
+    constructReferenceSearch,
     getFieldsToPopulate,
     refFields,
     escapeRegExp,

@@ -441,8 +441,9 @@ What the server does differently from, or in addition to, the contract above.
   `console.warn`; nothing here throws or fails `ready`.
   - **Model settings**: `singular_name`, `plural_name`, `reference_fields`, `list_view_fields`
     (names or `{ type: 'field' | 'action', name }`), `item_view_fields`, `fields[]`
-    (`{ name, display_name, display_type: 'image' | 'currency' | 'bytes', currency_code,
-    amounts_in_cents, access }`), `actions[]` (`{ code, label, is_inline, inline_conf }`),
+    (`{ name, display_name, display_type: 'image' | 'currency' | 'bytes' | 'tags' | 'text',
+    currency_code, amounts_in_cents, access }`; `tags` shows and edits a list of texts as labels,
+    also when it is kept in a JSON column; `text` edits a long text in a box of several lines), `actions[]` (`{ code, label, is_inline, inline_conf }`),
     `overview[]`.
     The effective settings of a model = zero-config, then what is declared (`effectiveSettings`).
   - **Access to the fields** (`src/fields.js`, `readFieldAccess` in `src/app/declared.js`, read
@@ -590,6 +591,9 @@ What the server does differently from, or in addition to, the contract above.
 - The query string of `GET /models/:model`, `/refs`, `/autocomplete`, `/:id` is parsed by the
   server with `qs` (independent of the host's "query parser", up to 1000 ids). `order` may be
   JSON or `order[0][0]=…`; a single `ids=1` is accepted.
+- `search` also finds the records whose referenced record matches, by the fields that label it
+  (the name the list shows for the reference): one more query per reference column, at most 500
+  referenced records each. The id of a referenced record is not searched.
 - `filters` are validated (400 `Invalid filters`): known operators, scalar values, fields that
   are not operators, depth 5, 100 rules, 500 characters per value.
 - `PUT /models/:model/:id` (Mongoose) refuses keys starting with `$` and applies `$set`.

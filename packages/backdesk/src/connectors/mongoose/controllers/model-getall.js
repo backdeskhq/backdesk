@@ -65,6 +65,13 @@ module.exports = _conf => {
 
     if (search) {
       const searchQuery = fnHelper.constructSearch(search, fieldsToSearchInSafe, fieldsToPopulate);
+      // Also the documents whose referenced document (as the list shows it) matches
+      try {
+        searchQuery.$or.push(...await fnHelper.constructReferenceSearch(search, keys, fieldsToPopulate));
+      }
+      catch(e) {
+        return res.status(403).json({ message: e.message });
+      }
       queriesArray.push(searchQuery);
     }
 

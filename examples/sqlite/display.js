@@ -72,7 +72,9 @@ const modelSettings = {
     fields: [
       { name: 'company_id', display_name: 'Company' },
       { name: 'user_id', display_name: 'Requester' },
-      { name: 'first_response_at', display_name: 'First response' }
+      { name: 'first_response_at', display_name: 'First response' },
+      // A JSON column that holds a list of texts: shown and edited as labels
+      { name: 'tags', display_type: 'tags' }
     ],
     actions: [{ code: 'resolve', label: 'Resolve', is_inline: true, inline_conf: { variant: 'primary', label: 'Resolve' } }]
   }
