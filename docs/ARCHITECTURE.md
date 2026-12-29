@@ -97,7 +97,7 @@ database, so there is no schema migration to maintain per engine:
 | column | type | notes |
 | --- | --- | --- |
 | `id` | string(32), PK | random hex |
-| `type` | string(40), indexed | `user`, `session`, `login_code`, `setting`, `feed`, `agent_key`, `agent_request`, `agent_log`, `bruteforce`… |
+| `type` | string(40), indexed | `user`, `session`, `login_code`, `setting`, `feed`, `agent_key`, `agent_request`, `agent_claim`, `agent_log`, `bruteforce`… |
 | `ref` | string(190), nullable, indexed with `type` | lookup key (user email, session token hash, model slug, dashboard slug…) |
 | `data` | JSON (TEXT for SQL, object for Mongo) | the document |
 | `created_at`, `updated_at` | date | indexed with `type` for pagination |
@@ -152,7 +152,13 @@ not take the host app down).
   `POST /auth/code` always answers `{}` and the email is sent without being awaited, so that
   neither the answer nor its timing tells whether an email may receive a code. Limits: 5
   requests per email + IP and 10 codes per email whatever the IP, per 15 minutes.
-- Brute force: 5 failed logins (password or code) per email + IP per 15 minutes (type `bruteforce`).
+- Brute force (`auth.attempts`, type `bruteforce`): 5 failed logins (password or code) per email +
+  IP per 15 minutes, and 20 per email whatever the IP, so that changing address does not give
+  more tries. The same two counters guard the confirmation of an identity (`confirmIdentity`).
+- Proxy: `req.ip` and `req.secure` come from the Express app of the host. Behind a proxy without
+  `trust proxy` they are the ones of the proxy (shared login limit, `authorizedIps` on the wrong
+  address, cookie without `Secure`). The router warns once in the console at the first request
+  that carries `X-Forwarded-For` while the app does not trust its proxy.
 
 **Single sign-on (`sso` option, Pro, static mode).** The provider proves an identity; the
 `users` option still decides who comes in and with which role (a user then needs neither a
@@ -360,7 +366,9 @@ GET    /api/models/:model/actions         POST /api/models/:model/actions/:ca
 POST   /api/models/:model/export_csv      (`POST /api/query` and `POST /api/charts/:chart_code` are gone)
 POST   /api/models/:model/:id/reveal      { field, password | code } -> { value }   (new: fields at the `reveal` level, admins)
 GET    /api/agent_requests                GET  /api/agent_logs
-POST   /api/models/:model/agent_requests/:id/approve | reject
+POST   /api/models/:model/agent_requests/:id/approve | reject   (409 `already_decided`: the decision of a request is taken once, by
+                                                                 inserting an `agent_claim` row whose id derives from the request, so two
+                                                                 approvals arriving together run the action once)
 ```
 
 The `AM-Model-Fields`, `AM-Ref-Fields`, `AM-Inline-Actions` request headers are kept as is.

@@ -9,6 +9,7 @@ export default {
   "Not found": "未找到",
   "Item not found": "未找到记录",
   "Request not found": "未找到请求",
+  "This request has already been decided": "该请求已被处理",
   "No item selected": "未选择任何记录",
   "An error occured": "发生错误",
   "Request too large": "请求内容过大",

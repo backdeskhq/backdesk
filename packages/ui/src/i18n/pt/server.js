@@ -9,6 +9,7 @@ export default {
   "Not found": "Não encontrado",
   "Item not found": "Item não encontrado",
   "Request not found": "Solicitação não encontrada",
+  "This request has already been decided": "Esta solicitação já foi tratada",
   "No item selected": "Nenhum item selecionado",
   "An error occured": "Ocorreu um erro",
   "Request too large": "A requisição é grande demais",

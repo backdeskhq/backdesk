@@ -9,6 +9,7 @@ export default {
   "Not found": "غير موجود",
   "Item not found": "العنصر غير موجود",
   "Request not found": "الطلب غير موجود",
+  "This request has already been decided": "تم البتّ في هذا الطلب مسبقًا",
   "No item selected": "لم يُحدَّد أي عنصر",
   "An error occured": "حدث خطأ",
   "Request too large": "حجم الطلب كبير جدًا",

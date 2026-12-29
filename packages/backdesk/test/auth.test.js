@@ -384,6 +384,43 @@ describe('sessions, CSRF, login', () => {
     expect((await attempt(OWNER.password)).status).toBe(200);
   });
 
+  test('brute force: changing IP does not give more tries (20 failures per email, whatever the IP)', async () => {
+    const built = raw({ users: [{ ...OWNER, role: 'admin' }] });
+    const proxied = require('express')();
+    // The test plays the proxy: the address of each visitor is the one of X-Forwarded-For
+    proxied.set('trust proxy', true);
+    proxied.use('/admin', built);
+    await built.backdesk.ready;
+    const attempt = (ip, password) => request(proxied).post('/admin/api/auth/login').set(XHR).set('X-Forwarded-For', ip).send({ email: OWNER.email, password });
+
+    // One failure per address: none of them reaches its own limit of 5
+    for (let i = 0; i < 20; i++) {
+      expect((await attempt(`203.0.113.${i}`, `wrong-password-${i}`)).status).toBe(401);
+    }
+    expect((await attempt('198.51.100.7', 'wrong-password-again')).status).toBe(429);
+    // The right password too, from an address never seen
+    expect((await attempt('198.51.100.8', OWNER.password)).status).toBe(429);
+  });
+
+  test('behind a proxy the app does not trust, a warning says how to fix it, once', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const status = target => request(target).get('/admin/api/auth/status').set('X-Forwarded-For', '203.0.113.9');
+
+    const trusted = require('express')();
+    trusted.set('trust proxy', 1);
+    trusted.use('/admin', raw({ users: [{ ...OWNER, role: 'admin' }] }));
+    await status(trusted);
+    expect(warn).not.toHaveBeenCalled();
+
+    const untrusted = require('express')();
+    untrusted.use('/admin', raw({ users: [{ ...OWNER, role: 'admin' }] }));
+    await status(untrusted);
+    await status(untrusted);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain("app.set('trust proxy', 1)");
+    warn.mockRestore();
+  });
+
   test('an expired session is refused', async () => {
     const agent = request.agent(app);
     await agent.post('/admin/api/auth/login').set(XHR).send({ email: OWNER.email, password: OWNER.password });

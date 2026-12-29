@@ -276,8 +276,13 @@ backdesk({
 
 Security: the session is a random token in an `httpOnly`, `SameSite=Lax` cookie scoped to
 the mount path (only its SHA-256 is stored, 30 days sliding); every write needs the
-`X-Requested-With` header; 5 failed logins per email and IP lock the pair for 15 minutes;
-only an HMAC of a sign-in code is stored.
+`X-Requested-With` header; 5 failed logins per email and IP lock the pair for 15 minutes, and
+20 per email lock it from every IP; only an HMAC of a sign-in code is stored.
+
+**Behind a reverse proxy** (nginx, a load balancer, a PaaS), tell Express to trust it:
+`app.set('trust proxy', 1)`. Without it every visitor is seen with the address of the proxy:
+the limit of failed logins is shared by everyone, `authorizedIps` cannot work and the session
+cookie is not marked `Secure`. Backdesk warns in the console when it sees this.
 
 ### Using your own login
 

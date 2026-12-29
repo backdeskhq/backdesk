@@ -16,6 +16,16 @@ const contract = getStore => {
     await store.init();
   });
 
+
+  test('the decision of an agent request is taken once, even by callers arriving together', async () => {
+    const agentStore = require('../src/mcp/agent-store')(store);
+    const results = await Promise.all([1, 2, 3, 4, 5].map(() => agentStore.claimRequest('request-1')));
+    expect(results.filter(claimed => claimed === true)).toHaveLength(1);
+    expect(results.filter(claimed => claimed === false)).toHaveLength(4);
+    // Later callers too, and another request is not affected
+    expect(await agentStore.claimRequest('request-1')).toBe(false);
+    expect(await agentStore.claimRequest('request-2')).toBe(true);
+  });
   test('insert returns a flattened document', async () => {
     const doc = await store.insert('user', { email: 'a@b.c', nested: { n: 1 }, at: new Date('2026-01-01T00:00:00Z') }, { ref: 'a@b.c' });
     expect(doc._id).toMatch(/^[a-f0-9]{32}$/);

@@ -62,8 +62,9 @@ module.exports = ({ conf, store, state, auth, middleware }) => {
       return res.status(400).json({ code: 'invalid_request', message: 'Email and password are required' });
     }
 
-    const attemptsRef = auth.bruteforceRef('login', email, req);
-    if (await auth.isBlocked(attemptsRef)) {
+    // 5 failures from one IP, 20 from all of them: see auth.attempts
+    const tries = auth.attempts('login', email, req);
+    if (await tries.isBlocked()) {
       return tooManyAttempts(res);
     }
 
@@ -79,7 +80,7 @@ module.exports = ({ conf, store, state, auth, middleware }) => {
     }
 
     if (!configured || !valid) {
-      await auth.recordFailure(attemptsRef);
+      await tries.fail();
       return res.status(401).json({
         code: 'invalid_credentials',
         message: password ? 'Wrong email or password' : 'Wrong or expired code'
@@ -92,7 +93,7 @@ module.exports = ({ conf, store, state, auth, middleware }) => {
       return res.status(402).json(gate);
     }
 
-    await auth.clearFailures(attemptsRef);
+    await tries.clear();
     auth.purgeExpiredSessions().catch(() => {});
     auth.purgeBruteforce().catch(() => {});
     auth.purgeLoginCodes().catch(() => {});

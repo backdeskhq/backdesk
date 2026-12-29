@@ -22,8 +22,8 @@ const LOGIN_CODE_MAX_ATTEMPTS = 5;
 // Codes sent to one email per 15 minutes, whatever the IP
 const LOGIN_CODE_MAX_PER_EMAIL = 10;
 const BRUTEFORCE_MAX = 5;
-// Wrong confirmations of an identity (a password asked again), for one email whatever the IP
-const CONFIRM_MAX_PER_EMAIL = 20;
+// Failed attempts on one email from every IP together: changing address does not give more tries
+const BRUTEFORCE_MAX_PER_EMAIL = 20;
 const BRUTEFORCE_WINDOW = 15 * 60 * 1000;
 const MAX_THUMBNAIL_LENGTH = 100 * 1024;
 const LAST_SEEN_REFRESH_AFTER = 24 * 60 * 60 * 1000;
@@ -323,6 +323,24 @@ module.exports = ({ conf, store, state }) => {
 
   const clearFailures = ref => store.removeWhere('bruteforce', { ref });
 
+  // The failed attempts on an email (`scope`: 'login', 'confirm'): 5 from one IP, 20 from all of
+  // them, in 15 minutes. The second counter is what stops someone who changes address at every try.
+  const attempts = (scope, email, req) => {
+    const perIp = bruteforceRef(scope, email, req);
+    const everyIp = bruteforceRef(scope, email, null);
+    return {
+      isBlocked: async () => (await isBlocked(perIp)) || (await isBlocked(everyIp, BRUTEFORCE_MAX_PER_EMAIL)),
+      fail: async () => {
+        await recordFailure(perIp);
+        await recordFailure(everyIp);
+      },
+      clear: async () => {
+        await clearFailures(perIp);
+        await clearFailures(everyIp);
+      }
+    };
+  };
+
   const purgeBruteforce = async () => {
     const old = await store.find('bruteforce', { before: new Date(Date.now() - BRUTEFORCE_WINDOW), limit: 500 });
     for (const doc of old) {
@@ -422,9 +440,8 @@ module.exports = ({ conf, store, state }) => {
   };
 
   // -> { ok: true } or { ok: false, code: 'confirmation_unavailable' | 'too_many_attempts' | 'invalid_confirmation' }
-  // Wrong answers are counted like failed sign-ins (5 per email and IP in 15 minutes), and whatever
-  // the IP (20 per email): whoever holds a stolen session must not get to guess the password from
-  // as many addresses as they like.
+  // Wrong answers are counted like failed sign-ins (see `attempts`): whoever holds a stolen session
+  // must not get to guess the password, from one address or from many.
   const confirmIdentity = async (req, { password, code } = {}) => {
     const user = req.bd && req.bd.user;
     const method = confirmationMethod(user);
@@ -432,21 +449,18 @@ module.exports = ({ conf, store, state }) => {
       return { ok: false, code: 'confirmation_unavailable' };
     }
     const configured = configUser(user.email);
-    const attemptsRef = bruteforceRef('confirm', configured.email, req);
-    const everyIpRef = bruteforceRef('confirm', configured.email, null);
-    if (await isBlocked(attemptsRef) || await isBlocked(everyIpRef, CONFIRM_MAX_PER_EMAIL)) {
+    const tries = attempts('confirm', configured.email, req);
+    if (await tries.isBlocked()) {
       return { ok: false, code: 'too_many_attempts' };
     }
     const valid = method === 'password'
       ? typeof password === 'string' && !!password && await checkPassword(configured, password.slice(0, 1000))
       : await consumeLoginCode(configured.email, code);
     if (!valid) {
-      await recordFailure(attemptsRef);
-      await recordFailure(everyIpRef);
+      await tries.fail();
       return { ok: false, code: 'invalid_confirmation' };
     }
-    await clearFailures(attemptsRef);
-    await clearFailures(everyIpRef);
+    await tries.clear();
     return { ok: true };
   };
 
@@ -564,6 +578,7 @@ module.exports = ({ conf, store, state }) => {
     confirmationMethod,
     confirmIdentity,
     bruteforceRef,
+    attempts,
     isBlocked,
     recordFailure,
     clearFailures,

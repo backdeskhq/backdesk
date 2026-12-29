@@ -128,6 +128,10 @@ module.exports = (_conf, api, actionsCtrl, audit) => {
     return request;
   };
 
+  const alreadyDecided = res => {
+    return res.status(409).json({ code: 'already_decided', message: 'This request has already been decided' });
+  };
+
   const canDecide = (req, actionCode) => {
     const perms = req.modelPermData && req.modelPermData.can_use_actions;
     return Array.isArray(perms) && (perms.includes('*') || perms.includes(actionCode));
@@ -157,7 +161,11 @@ module.exports = (_conf, api, actionsCtrl, audit) => {
       return res.status(403).json({ message: 'Invalid request' });
     }
 
-    // Claim the request first: two approvals in a row must not run the action twice
+    // The decision is taken once: two approvals arriving together must not run the action twice
+    if (!await api.agentStore.claimRequest(request._id)) {
+      return alreadyDecided(res);
+    }
+
     const claimed = await api.agentStore.updateRequest(request._id, {
       status: 'approved',
       decided_by: decidedBy(req),
@@ -210,6 +218,11 @@ module.exports = (_conf, api, actionsCtrl, audit) => {
 
     if (!canDecide(req, request.action_code)) {
       return res.status(403).json({ code: 'not_authorized' });
+    }
+
+    // The decision is taken once: a rejection cannot cross an approval that is running the action
+    if (!await api.agentStore.claimRequest(request._id)) {
+      return alreadyDecided(res);
     }
 
     const body = req.body || {};

@@ -9,6 +9,7 @@ export default {
   "Not found": "Introuvable",
   "Item not found": "Élément introuvable",
   "Request not found": "Demande introuvable",
+  "This request has already been decided": "Cette demande a déjà été traitée",
   "No item selected": "Aucun élément sélectionné",
   "An error occured": "Une erreur est survenue",
   "Request too large": "La requête est trop volumineuse",

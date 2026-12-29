@@ -9,6 +9,7 @@ export default {
   "Not found": "Не найдено",
   "Item not found": "Запись не найдена",
   "Request not found": "Запрос не найден",
+  "This request has already been decided": "Решение по этому запросу уже принято",
   "No item selected": "Не выбрано ни одной записи",
   "An error occured": "Произошла ошибка",
   "Request too large": "Слишком большой запрос",

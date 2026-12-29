@@ -9,6 +9,7 @@ export default {
   "Not found": "नहीं मिला",
   "Item not found": "आइटम नहीं मिला",
   "Request not found": "अनुरोध नहीं मिला",
+  "This request has already been decided": "इस अनुरोध पर पहले ही निर्णय लिया जा चुका है",
   "No item selected": "कोई आइटम नहीं चुना गया",
   "An error occured": "कोई त्रुटि हुई",
   "Request too large": "अनुरोध बहुत बड़ा है",

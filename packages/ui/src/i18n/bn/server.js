@@ -9,6 +9,7 @@ export default {
   "Not found": "পাওয়া যায়নি",
   "Item not found": "আইটেমটি পাওয়া যায়নি",
   "Request not found": "অনুরোধটি পাওয়া যায়নি",
+  "This request has already been decided": "এই অনুরোধের সিদ্ধান্ত আগেই নেওয়া হয়েছে",
   "No item selected": "কোনো আইটেম নির্বাচন করা হয়নি",
   "An error occured": "একটি ত্রুটি ঘটেছে",
   "Request too large": "রিকোয়েস্টটি খুব বড়",

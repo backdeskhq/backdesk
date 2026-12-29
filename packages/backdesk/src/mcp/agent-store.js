@@ -3,6 +3,9 @@
 // store, so it works the same on MongoDB and on SQL:
 //   agent_request  ref = model slug
 //   agent_log      ref = agent key id
+//   agent_claim    ref = request id (the decision of a request, taken once: see claimRequest)
+const { sha256 } = require('../utils');
+
 const REQUEST_STATUSES = ['pending', 'approved', 'rejected', 'executed', 'failed'];
 const SCAN_LIMIT = 2000;
 
@@ -78,6 +81,25 @@ module.exports = store => {
     return format(await store.update('agent_request', String(id || ''), safePatch));
   };
 
+  // Takes the decision of a request (approve or reject): true for the first caller, false for
+  // every other one, even when two arrive together. Reading the status and writing it back is
+  // not enough (both readers see "pending"); inserting a row whose id is derived from the
+  // request is, as the database accepts one row per id.
+  const claimRequest = async id => {
+    const claimId = sha256(`agent_claim|${id}`).slice(0, 32);
+    try {
+      await store.insert('agent_claim', {}, { id: claimId, ref: String(id).slice(0, 190) });
+      return true;
+    }
+    catch(e) {
+      // Already taken, or the database failed: only the first is a refusal
+      if (await store.get('agent_claim', claimId)) {
+        return false;
+      }
+      throw e;
+    }
+  };
+
   const log = async ({ agent, tool, model, params, success, error, duration_ms }) => {
     const keyId = agent && agent.key_id ? String(agent.key_id) : 'unknown';
     await store.insert('agent_log', {
@@ -112,6 +134,7 @@ module.exports = store => {
     getRequest,
     listRequests,
     updateRequest,
+    claimRequest,
     log,
     listLogs,
     REQUEST_STATUSES

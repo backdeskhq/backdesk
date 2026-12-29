@@ -283,8 +283,20 @@ const backdesk = (options = {}) => {
   const router = express.Router();
 
   // The mount path is never configured: it is read from the request
+  let proxyChecked = false;
   router.use((req, res, next) => {
     req.bdMount = req.baseUrl || '';
+    // Behind a reverse proxy that the Express app does not trust, `req.ip` is the address of the
+    // proxy for everybody and `req.secure` is false: the limit of failed sign-ins is shared by all
+    // the visitors, `authorizedIps` compares the wrong address and the session cookie is not
+    // `Secure`. Said once, at the first request that shows it.
+    if (!proxyChecked && req.headers['x-forwarded-for']) {
+      proxyChecked = true;
+      const trust = req.app && typeof req.app.get === 'function' ? req.app.get('trust proxy') : true;
+      if (!trust) {
+        console.warn(`${brand.logPrefix} This app seems to run behind a proxy (X-Forwarded-For header) that Express does not trust: every visitor is seen with the IP address of the proxy, so the limit of failed sign-ins is shared by everyone, "authorizedIps" cannot work and the session cookie is not marked Secure. Add app.set('trust proxy', 1) to your app (or the value that matches your proxies: https://expressjs.com/en/guide/behind-proxies.html).`);
+      }
+    }
     next();
   });
 
