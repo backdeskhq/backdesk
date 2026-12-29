@@ -1,6 +1,6 @@
 {
   "name": "backdesk",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Self-hosted admin panel for your Express app: one line to mount, everything stored in your own MongoDB, PostgreSQL or MySQL database. With an MCP server for AI agents.",
   "author": "Marc Delalonde",
   "license": "SEE LICENSE IN LICENSE.md",
