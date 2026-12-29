@@ -256,6 +256,12 @@ describe('CRUD on the Mongoose connector', () => {
     expect(csv.body.data.split('\n')).toHaveLength(3);
     expect(csv.body.data).toContain('"Ada Lovelace"');
 
+    // Formulas are neutralized, not the negative amounts Postgres and MySQL give as strings
+    const { neutralize } = require('../src/data/export');
+    expect(neutralize('=HYPERLINK("http://evil")')).toBe('\'=HYPERLINK("http://evil")');
+    expect(neutralize('-1+cmd')).toBe('\'-1+cmd');
+    expect(neutralize('-45.50')).toBe('-45.50');
+
     // The declarative chart queries are gone: a chart is a function of the host app
     expect((await owner.post('/admin/api/query').set(XHR).send({ data: { type: 'single_value', model: 'orders' } })).status).toBe(404);
     expect((await owner.post('/admin/api/charts/anything').set(XHR).send({})).status).toBe(404);

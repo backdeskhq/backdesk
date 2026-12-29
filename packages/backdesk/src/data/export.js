@@ -3,9 +3,13 @@ const { Parser } = require('json2csv');
 
 const MAX_EXPORT_ITEMS = 10000;
 
-// A cell that starts with = + - @ is run as a formula by spreadsheets (CSV injection)
+// A cell that starts with = + - @ is run as a formula by spreadsheets (CSV injection).
+// A negative number is not one: Postgres and MySQL give their DECIMAL as strings ("-45.50"), and
+// a quote in front would turn the amount into text, which a sum then skips.
+const NEGATIVE_NUMBER = /^-\d+(\.\d+)?$/;
+
 const neutralize = value => {
-  if (typeof value === 'string' && /^[=+\-@\t\r]/.test(value)) {
+  if (typeof value === 'string' && /^[=+\-@\t\r]/.test(value) && !NEGATIVE_NUMBER.test(value)) {
     return `'${value}`;
   }
   return value;
@@ -71,3 +75,5 @@ module.exports = (_conf, api) => {
     exportCSV
   };
 };
+
+module.exports.neutralize = neutralize;

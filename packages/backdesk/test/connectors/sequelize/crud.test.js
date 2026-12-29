@@ -317,6 +317,18 @@ describe('aggregate (one query, for the AI agents)', () => {
     expect(typeof await ctx.api.modelAggregate('invoices', { operation: 'max', field: 'total' })).toBe('number');
   });
 
+  it('keeps the precision of the values, and gives nothing for a minimum of no row', async () => {
+    const sum = await ctx.api.modelAggregate('invoices', { operation: 'sum', field: 'total' });
+    const count = await ctx.api.modelAggregate('invoices');
+    // Was rounded to 2 decimals: a rate of 0.00125 came out as 0
+    expect(await ctx.api.modelAggregate('invoices', { operation: 'avg', field: 'total' })).toBeCloseTo(sum / count, 8);
+    expect(await ctx.api.modelAggregate('invoices', { operation: 'min', field: 'number' })).toBe('INV-001');
+
+    const none = { operator: 'and', list: [{ field: 'status', operator: 'is', value: 'nope' }] };
+    expect(await ctx.api.modelAggregate('invoices', { operation: 'min', field: 'total', filters: none })).toBeNull();
+    expect(await ctx.api.modelAggregate('invoices', { operation: 'sum', field: 'total', filters: none })).toBe(0);
+  });
+
   it('only accepts the columns of the model', async () => {
     await expect(ctx.api.modelAggregate('invoices', { operation: 'sum', field: 'total); DROP TABLE invoices; --' })).rejects.toThrow('Unknown field');
     await expect(ctx.api.modelAggregate('invoices', { group_by: 'nope' })).rejects.toThrow('Unknown field');

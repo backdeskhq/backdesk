@@ -8,11 +8,17 @@ const OPERATIONS = ['count', 'sum', 'avg', 'min', 'max'];
 module.exports = _conf => {
   const fnHelper = require('../helpers/functions')(_conf);
 
-  const toNumber = value => {
+  const toResult = (value, operation) => {
     if (value === null || typeof value === 'undefined') {
-      return 0;
+      // No document: a count or a sum is 0, a minimum, a maximum or an average does not exist
+      return operation === 'count' || operation === 'sum' ? 0 : null;
     }
-    return typeof value === 'number' ? fnHelper.toFixedIfNecessary(value, 2) : value;
+    if (value && value._bsontype === 'Decimal128') {
+      value = Number(value.toString());
+    }
+    // 15 significant digits: drops the float noise (0.1 + 0.2), keeps the small values (0.00125).
+    // A date or a text stay what they are.
+    return typeof value === 'number' && Number.isFinite(value) ? Number(value.toPrecision(15)) : value;
   };
 
   const aggregate = async (modelName, { operation = 'count', field = null, group_by: groupBy = null, filters = null, limit = 50 } = {}) => {
@@ -45,13 +51,13 @@ module.exports = _conf => {
 
     if (!groupBy) {
       const rows = await currentModel.aggregate(pipeline);
-      return toNumber(rows[0] ? rows[0].value : null);
+      return toResult(rows[0] ? rows[0].value : null, operation);
     }
 
     pipeline.push({ $sort: { value: -1 } });
     pipeline.push({ $limit: Math.min(Math.max(parseInt(limit, 10) || 50, 1), 500) });
     const rows = await currentModel.aggregate(pipeline);
-    return rows.map(row => ({ key: row._id, value: toNumber(row.value) }));
+    return rows.map(row => ({ key: row._id, value: toResult(row.value, operation) }));
   };
 
   return aggregate;
