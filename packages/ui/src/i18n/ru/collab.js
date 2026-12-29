@@ -30,7 +30,7 @@ export default {
   "Load more": "Загрузить ещё",
   "You've reached the beginning": "Вы дошли до начала",
   Yesterday: "Вчера",
-  // A date format of moment, not a text: "понедельник, 4 января"
+  // A date format of dayjs, not a text: "понедельник, 4 января"
   "dddd, MMMM D": "dddd, D MMMM",
   "Last week": "На прошлой неделе",
   "Two weeks ago": "Две недели назад",

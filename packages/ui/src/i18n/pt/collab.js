@@ -30,7 +30,7 @@ export default {
   "Load more": "Carregar mais",
   "You've reached the beginning": "Você chegou ao início",
   Yesterday: "Ontem",
-  // A date format of moment, not a text: "lundi 4 janvier"
+  // A date format of dayjs, not a text: "lundi 4 janvier"
   "dddd, MMMM D": "dddd, D [de] MMMM",
   "Last week": "Semana passada",
   "Two weeks ago": "Há duas semanas",

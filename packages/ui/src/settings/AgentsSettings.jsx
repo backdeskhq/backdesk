@@ -1,5 +1,5 @@
 import React from "react";
-import moment from "moment";
+import dayjs from "../helpers/dates";
 import { Bot, Check, Loader2, Plus, RotateCw, Trash2, X } from "lucide-react";
 import { Badge, Button, CountBadge, SegmentedControl, Textarea, Tooltip, toast, userDisplayName } from "@/ui";
 import { Link } from "react-router";
@@ -26,8 +26,8 @@ const dateOf = (doc) => doc.created_at || doc.created_date;
 
 const When = ({ date, fallback = "—" }) =>
   date ? (
-    <Tooltip label={moment(date).format(t("dddd, MMMM Do YYYY, HH:mm:ss"))}>
-      <span>{moment(date).fromNow()}</span>
+    <Tooltip label={dayjs(date).format(t("dddd, MMMM Do YYYY, HH:mm:ss"))}>
+      <span>{dayjs(date).fromNow()}</span>
     </Tooltip>
   ) : (
     <span className="text-disabled">{fallback}</span>
@@ -81,7 +81,7 @@ const AgentKeys = ({ keys, onRevoke }) => {
       ]}
     >
       {keys.map((key) => {
-        const expired = key.expires_at && moment(key.expires_at).isBefore(moment());
+        const expired = key.expires_at && dayjs(key.expires_at).isBefore(dayjs());
         return (
           <SettingsRow key={key._id}>
             <SettingsCell>

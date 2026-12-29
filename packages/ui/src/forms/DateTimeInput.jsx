@@ -1,11 +1,11 @@
 import React from "react";
-import moment from "moment";
+import dayjs from "../helpers/dates";
 import { CalendarDays, X } from "lucide-react";
 import { Button, Calendar, Input, Popover, PopoverContent, PopoverTrigger, cn } from "@/ui";
 import { t } from "@/i18n";
 
 // Date (and time) picker: a field that opens a calendar, with the time under it
-// value: Date, moment, ISO string or null; onChange receives a moment (or null when emptied)
+// value: Date, dayjs date, ISO string or null; onChange receives a dayjs date (or null when emptied)
 // Shown in the language of the interface ("04 Sep 2026, 20:30", "4 sept. 2026, 20:30"): the format
 // itself is a translated text
 
@@ -22,7 +22,7 @@ const DateTimeInput = ({
 }) => {
   // autoFocus (a filter whose field was just chosen): the calendar opens right away
   const [open, setOpen] = React.useState(!!autoFocus);
-  const date = value ? moment(value) : null;
+  const date = value ? dayjs(value) : null;
   const current = date && date.isValid() ? date : null;
   const [month, setMonth] = React.useState(() => (current ? current.toDate() : new Date()));
 
@@ -39,9 +39,9 @@ const DateTimeInput = ({
     if (!day) {
       return;
     }
-    const next = moment(day).startOf("day");
+    let next = dayjs(day).startOf("day");
     if (withTime && current) {
-      next.set({ hour: current.hour(), minute: current.minute() });
+      next = next.hour(current.hour()).minute(current.minute());
     }
     onChange(next);
     if (!withTime) {
@@ -54,11 +54,11 @@ const DateTimeInput = ({
     if (Number.isNaN(hour) || Number.isNaN(minute)) {
       return;
     }
-    onChange((current ? current.clone() : moment().startOf("day")).set({ hour, minute, second: 0, millisecond: 0 }));
+    onChange((current || dayjs().startOf("day")).hour(hour).minute(minute).second(0).millisecond(0));
   };
 
   const setNow = () => {
-    const now = withTime ? moment().set({ second: 0, millisecond: 0 }) : moment().startOf("day");
+    const now = withTime ? dayjs().second(0).millisecond(0) : dayjs().startOf("day");
     onChange(now);
     setMonth(now.toDate());
     if (!withTime) {

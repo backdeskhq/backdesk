@@ -1,7 +1,7 @@
 // Test database of the Sequelize connector: SQLite in memory.
 // The model names differ from the table names and some attributes from their columns, on purpose.
 const { Sequelize, DataTypes } = require('sequelize');
-const moment = require('moment');
+const dayjs = require('../../../src/dates');
 
 const connector = require('../../../src/connectors/sequelize');
 
@@ -89,13 +89,13 @@ const seed = async ({ Customer, Invoice, Membership, Event }) => {
 
   const at = date => ({ happenedAt: date.toDate(), happenedOn: date.format('YYYY-MM-DD') });
   await Event.bulkCreate([
-    { id: 1, name: 'today', ...at(moment()) },
-    { id: 2, name: 'yesterday', ...at(moment().subtract(1, 'day').startOf('day').add(12, 'hours')) },
-    { id: 3, name: 'previous_week', ...at(moment().subtract(1, 'week').startOf('week').add(3, 'days').add(12, 'hours')) },
-    { id: 4, name: 'previous_month', ...at(moment().subtract(1, 'month').startOf('month').add(14, 'days').add(12, 'hours')) },
-    { id: 5, name: 'previous_year', ...at(moment().subtract(1, 'year').startOf('year').add(180, 'days').add(12, 'hours')) },
-    { id: 6, name: 'old', ...at(moment().subtract(3, 'year').startOf('year').add(180, 'days').add(12, 'hours')) },
-    { id: 7, name: 'future', ...at(moment().add(3, 'day').startOf('day').add(12, 'hours')) },
+    { id: 1, name: 'today', ...at(dayjs()) },
+    { id: 2, name: 'yesterday', ...at(dayjs().subtract(1, 'day').startOf('day').add(12, 'hours')) },
+    { id: 3, name: 'previous_week', ...at(dayjs().subtract(1, 'week').startOf('week').add(3, 'days').add(12, 'hours')) },
+    { id: 4, name: 'previous_month', ...at(dayjs().subtract(1, 'month').startOf('month').add(14, 'days').add(12, 'hours')) },
+    { id: 5, name: 'previous_year', ...at(dayjs().subtract(1, 'year').startOf('year').add(180, 'days').add(12, 'hours')) },
+    { id: 6, name: 'old', ...at(dayjs().subtract(3, 'year').startOf('year').add(180, 'days').add(12, 'hours')) },
+    { id: 7, name: 'future', ...at(dayjs().add(3, 'day').startOf('day').add(12, 'hours')) },
     { id: 8, name: 'never', happenedAt: null, happenedOn: null }
   ]);
 };

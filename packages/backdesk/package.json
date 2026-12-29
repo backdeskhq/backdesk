@@ -51,10 +51,10 @@
     "node": ">=18"
   },
   "dependencies": {
+    "dayjs": "^1.11.23",
     "express": "^4.21.2",
     "json2csv": "^5.0.7",
     "lodash": "^4.17.21",
-    "moment": "^2.30.1",
     "qs": "^6.13.0",
     "serialize-error": "^7.0.1"
   },

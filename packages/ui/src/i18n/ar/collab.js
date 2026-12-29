@@ -37,7 +37,7 @@ export default {
   "Load more": "تحميل المزيد",
   "You've reached the beginning": "وصلت إلى البداية",
   Yesterday: "أمس",
-  // A date format of moment, not a text: "الاثنين، 4 يناير"
+  // A date format of dayjs, not a text: "الاثنين، 4 يناير"
   "dddd, MMMM D": "dddd، D MMMM",
   "Last week": "الأسبوع الماضي",
   "Two weeks ago": "قبل أسبوعين",

@@ -30,7 +30,7 @@ export default {
   "Load more": "مزید لوڈ کریں",
   "You've reached the beginning": "آپ آغاز تک پہنچ گئے ہیں",
   Yesterday: "گزشتہ کل",
-  // A date format of moment, not a text: "lundi 4 janvier"
+  // A date format of dayjs, not a text: "lundi 4 janvier"
   "dddd, MMMM D": "dddd، D MMMM",
   "Last week": "پچھلا ہفتہ",
   "Two weeks ago": "دو ہفتے پہلے",

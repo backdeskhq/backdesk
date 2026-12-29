@@ -1,4 +1,4 @@
-import moment from "moment";
+import dayjs from "../helpers/dates";
 import { useNavigate } from "react-router";
 import _ from "lodash";
 import prettyBytes from "pretty-bytes";
@@ -239,7 +239,7 @@ const FieldValue = (props) => {
 
   // Dates --------------------------------------------------------------------------------
   if (type === "Date" || type === "DateOnly") {
-    const dateObject = moment(value);
+    const dateObject = dayjs(value);
     // Formats of the language of the interface: "Sep 4, 2026 8:30 PM" / "4 sept. 2026 20:30"
     const format = type === "Date" ? t("DD MMM YYYY, HH:mm") : t("DD MMM YYYY");
     return <span className="tabular-nums">{dateObject.isValid() ? dateObject.format(format) : value}</span>;

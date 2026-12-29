@@ -1,5 +1,5 @@
 import React from "react";
-import moment from "moment";
+import dayjs from "../helpers/dates";
 import _ from "lodash";
 import { useNavigate } from "react-router";
 import { Activity, AtSign, Database, Inbox, Loader2, MessagesSquare } from "lucide-react";
@@ -42,7 +42,7 @@ const emptyStates = {
 
 // "Today", "Yesterday", "Monday", "Last week", "Two weeks ago", "Older"
 const groupKey = (date) => {
-  const days = moment().startOf("day").diff(moment(date).startOf("day"), "days");
+  const days = dayjs().startOf("day").diff(dayjs(date).startOf("day"), "days");
   if (days < 7) {
     return days;
   } else if (days < 14) {
@@ -60,7 +60,7 @@ const groupTitle = (key, firstDate) => {
     return t("Yesterday");
   } else if (key < 7) {
     // The format is a text too: the day comes before the month in French
-    return moment(firstDate).format(t("dddd, MMMM D"));
+    return dayjs(firstDate).format(t("dddd, MMMM D"));
   } else if (key === 7) {
     return t("Last week");
   } else if (key === 14) {

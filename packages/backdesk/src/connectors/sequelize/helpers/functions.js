@@ -1,5 +1,5 @@
 const _ = require('lodash');
-const moment = require('moment');
+const dayjs = require('../../../dates');
 
 const compositeHelper = require('./composite');
 const pjson = require('../../../../package.json');
@@ -56,6 +56,9 @@ const FILTER_OPERATORS = [
   'is_before', 'is_after',
   'is_today', 'was_yesterday', 'was_in_previous_week', 'was_in_previous_month', 'was_in_previous_year'
 ];
+
+// "2024-03-05", "2024-03-05T12:00", "2024-03-05 12:00:00.000Z", "2024-03-05T12:00:00+02:00"
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?)?(Z|[+-]\d{2}:?\d{2})?$/;
 
 const MAX_ROWS_PER_PAGE = 1000;
 const MAX_FILTERS_DEPTH = 5;
@@ -696,9 +699,11 @@ module.exports = _conf => {
     if (type === 'DateOnly' && typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
       return value.slice(0, 10);
     }
-    // A date without time zone is read as UTC, as the charts group the dates by their UTC day
-    const date = moment.utc(typeof value === 'number' ? value : String(value), moment.ISO_8601, true);
-    const safeDate = date.isValid() ? date : moment.utc(new Date(value));
+    // A date without time zone is read as UTC, as the charts group the dates by their UTC day.
+    // An ISO 8601 date is read as it is written; anything else is left to the Date of JavaScript
+    const text = typeof value === 'number' ? '' : String(value).trim();
+    const date = typeof value === 'number' ? dayjs.utc(value) : (ISO_DATE.test(text) ? dayjs.utc(text) : dayjs.utc(new Date(value)));
+    const safeDate = date.isValid() ? date : dayjs.utc(new Date(value));
     if (!safeDate.isValid()) {
       throw new QueryError(`Invalid date for the field "${field}"`);
     }
@@ -727,24 +732,24 @@ module.exports = _conf => {
     let start;
     let end;
     if (operator === 'is_today') {
-      start = moment().startOf('day');
-      end = moment().endOf('day');
+      start = dayjs().startOf('day');
+      end = dayjs().endOf('day');
     }
     else if (operator === 'was_yesterday') {
-      start = moment().subtract(1, 'day').startOf('day');
-      end = moment().subtract(1, 'day').endOf('day');
+      start = dayjs().subtract(1, 'day').startOf('day');
+      end = dayjs().subtract(1, 'day').endOf('day');
     }
     else if (operator === 'was_in_previous_week') {
-      start = moment().subtract(1, 'week').startOf('week');
-      end = moment().subtract(1, 'week').endOf('week');
+      start = dayjs().subtract(1, 'week').startOf('week');
+      end = dayjs().subtract(1, 'week').endOf('week');
     }
     else if (operator === 'was_in_previous_month') {
-      start = moment().subtract(1, 'month').startOf('month');
-      end = moment().subtract(1, 'month').endOf('month');
+      start = dayjs().subtract(1, 'month').startOf('month');
+      end = dayjs().subtract(1, 'month').endOf('month');
     }
     else {
-      start = moment().subtract(1, 'year').startOf('year');
-      end = moment().subtract(1, 'year').endOf('year');
+      start = dayjs().subtract(1, 'year').startOf('year');
+      end = dayjs().subtract(1, 'year').endOf('year');
     }
     return [getDateBound(start, type), getDateBound(end, type)];
   };

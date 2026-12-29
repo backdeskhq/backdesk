@@ -3,7 +3,7 @@
 // in one process do not share connections nor types.
 const { serializeError } = require('serialize-error');
 const _ = require('lodash');
-const moment = require('moment');
+const dayjs = require('../../../dates');
 const pjson = require('../../../../package.json');
 const fields = require('../../../fields');
 
@@ -218,40 +218,40 @@ module.exports = _conf => {
     // Date
     else if (rule.operator === 'is_before') {
       // In order that aggregate queries to work well
-      q[rule.field] = { $lt: moment(rule.value).toDate() };
+      q[rule.field] = { $lt: dayjs(rule.value).toDate() };
     }
     else if (rule.operator === 'is_after') {
       // In order that aggregate queries to work well
-      q[rule.field] = { $gt: moment(rule.value).toDate() };
+      q[rule.field] = { $gt: dayjs(rule.value).toDate() };
     }
     else if (rule.operator === 'is_today') {
       q[rule.field] = {
-        $gte: moment().startOf('day').toDate(),
-        $lte: moment().endOf('day').toDate()
+        $gte: dayjs().startOf('day').toDate(),
+        $lte: dayjs().endOf('day').toDate()
       };
     }
     else if (rule.operator === 'was_yesterday') {
       q[rule.field] = {
-        $gte: moment().startOf('day').subtract(1, 'day').toDate(),
-        $lte: moment().endOf('day').subtract(1, 'day').toDate()
+        $gte: dayjs().startOf('day').subtract(1, 'day').toDate(),
+        $lte: dayjs().endOf('day').subtract(1, 'day').toDate()
       };
     }
     else if (rule.operator === 'was_in_previous_week') {
       q[rule.field] = {
-        $gte: moment().subtract(1, 'week').startOf('week').toDate(),
-        $lte: moment().subtract(1, 'week').endOf('week').toDate()
+        $gte: dayjs().subtract(1, 'week').startOf('week').toDate(),
+        $lte: dayjs().subtract(1, 'week').endOf('week').toDate()
       };
     }
     else if (rule.operator === 'was_in_previous_month') {
       q[rule.field] = {
-        $gte: moment().subtract(1, 'month').startOf('month').toDate(),
-        $lte: moment().subtract(1, 'month').endOf('month').toDate()
+        $gte: dayjs().subtract(1, 'month').startOf('month').toDate(),
+        $lte: dayjs().subtract(1, 'month').endOf('month').toDate()
       };
     }
     else if (rule.operator === 'was_in_previous_year') {
       q[rule.field] = {
-        $gte: moment().subtract(1, 'year').startOf('year').toDate(),
-        $lte: moment().subtract(1, 'year').endOf('year').toDate()
+        $gte: dayjs().subtract(1, 'year').startOf('year').toDate(),
+        $lte: dayjs().subtract(1, 'year').endOf('year').toDate()
       };
     }
     // Number

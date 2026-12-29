@@ -30,7 +30,7 @@ export default {
   "Load more": "और लोड करें",
   "You've reached the beginning": "आप शुरुआत तक पहुंच गए हैं",
   Yesterday: "कल",
-  // A date format of moment, not a text: "सोमवार, 4 जनवरी"
+  // A date format of dayjs, not a text: "सोमवार, 4 जनवरी"
   "dddd, MMMM D": "dddd, D MMMM",
   "Last week": "पिछले हफ़्ते",
   "Two weeks ago": "दो हफ़्ते पहले",

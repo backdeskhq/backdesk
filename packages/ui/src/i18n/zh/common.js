@@ -1,6 +1,6 @@
 // Texts used in several areas of the interface
 export default {
-  // Formats of the dates (tokens of moment): the year first and no leading zero in Chinese
+  // Formats of the dates (tokens of dayjs): the year first and no leading zero in Chinese
   "DD MMM YYYY": "YYYY[年]M[月]D[日]",
   "DD MMM YYYY, HH:mm": "YYYY[年]M[月]D[日] HH:mm",
   Save: "保存",

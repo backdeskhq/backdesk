@@ -30,7 +30,7 @@ export default {
   "Load more": "加载更多",
   "You've reached the beginning": "已到最早的内容",
   Yesterday: "昨天",
-  // A date format of moment, not a text: "1月4日星期一"
+  // A date format of dayjs, not a text: "1月4日星期一"
   "dddd, MMMM D": "M[月]D[日]dddd",
   "Last week": "上周",
   "Two weeks ago": "两周前",

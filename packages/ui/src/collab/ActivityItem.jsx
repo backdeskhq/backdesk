@@ -1,5 +1,5 @@
 import React from "react";
-import moment from "moment";
+import dayjs from "../helpers/dates";
 import { useNavigate } from "react-router";
 import { Activity, Check, Eye, MessageSquare, Pencil, Plus, Trash2, Zap } from "lucide-react";
 import { Avatar, Button, Tooltip, cn } from "@/ui";
@@ -131,7 +131,7 @@ const ActivityItem = ({
   onDelete,
 }) => {
   const name = userName(activity.user_id);
-  const date = moment(activity.created_date);
+  const date = dayjs(activity.created_date);
   const isThread = activity.type === "thread";
   const repliesCount = activity.comments ? activity.comments.length : 0;
   const TypeIcon = typeIcons[activity.type] || Activity;

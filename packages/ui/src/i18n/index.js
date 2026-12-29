@@ -1,5 +1,5 @@
 import React from "react";
-import moment from "moment";
+import dayjs from "../helpers/dates";
 
 // Language of the interface. The English text is the key: t("Save") shows "Save" in English and its
 // entry of the dictionary of the language (src/i18n/<code>/) in the others. A text without
@@ -18,36 +18,36 @@ import moment from "moment";
 
 // The ten most spoken languages. `locale` formats the numbers (always with Latin digits: ids and
 // amounts read the same for everyone); `rtl` languages are written from right to left.
-// A dictionary, the dates of moment and the calendar are only loaded for the language in use.
+// A dictionary, the dates of dayjs and the calendar are only loaded for the language in use.
 export const LANGUAGES = [
   { code: "en", name: "English", locale: "en-US" },
   {
     code: "zh",
     name: "中文",
     locale: "zh-CN",
-    load: () => Promise.all([import("./zh"), import("moment/locale/zh-cn"), import("react-day-picker/locale/zh-CN")]),
-    moment: "zh-cn",
+    load: () => Promise.all([import("./zh"), import("dayjs/locale/zh-cn.js"), import("react-day-picker/locale/zh-CN")]),
+    dates: "zh-cn",
     calendar: "zhCN",
   },
   {
     code: "hi",
     name: "हिन्दी",
     locale: "hi-IN-u-nu-latn",
-    load: () => Promise.all([import("./hi"), import("moment/locale/hi"), import("react-day-picker/locale/hi")]),
+    load: () => Promise.all([import("./hi"), import("dayjs/locale/hi.js"), import("react-day-picker/locale/hi")]),
     calendar: "hi",
   },
   {
     code: "es",
     name: "Español",
     locale: "es-ES",
-    load: () => Promise.all([import("./es"), import("moment/locale/es"), import("react-day-picker/locale/es")]),
+    load: () => Promise.all([import("./es"), import("dayjs/locale/es.js"), import("react-day-picker/locale/es")]),
     calendar: "es",
   },
   {
     code: "fr",
     name: "Français",
     locale: "fr-FR",
-    load: () => Promise.all([import("./fr"), import("moment/locale/fr"), import("react-day-picker/locale/fr")]),
+    load: () => Promise.all([import("./fr"), import("dayjs/locale/fr.js"), import("react-day-picker/locale/fr")]),
     calendar: "fr",
   },
   {
@@ -55,29 +55,29 @@ export const LANGUAGES = [
     name: "العربية",
     locale: "ar-u-nu-latn",
     rtl: true,
-    load: () => Promise.all([import("./ar"), import("moment/locale/ar"), import("react-day-picker/locale/ar")]),
+    load: () => Promise.all([import("./ar"), import("dayjs/locale/ar.js"), import("react-day-picker/locale/ar")]),
     calendar: "ar",
   },
   {
     code: "bn",
     name: "বাংলা",
     locale: "bn-BD-u-nu-latn",
-    load: () => Promise.all([import("./bn"), import("moment/locale/bn"), import("react-day-picker/locale/bn")]),
+    load: () => Promise.all([import("./bn"), import("dayjs/locale/bn.js"), import("react-day-picker/locale/bn")]),
     calendar: "bn",
   },
   {
     code: "pt",
     name: "Português",
     locale: "pt-BR",
-    load: () => Promise.all([import("./pt"), import("moment/locale/pt-br"), import("react-day-picker/locale/pt-BR")]),
-    moment: "pt-br",
+    load: () => Promise.all([import("./pt"), import("dayjs/locale/pt-br.js"), import("react-day-picker/locale/pt-BR")]),
+    dates: "pt-br",
     calendar: "ptBR",
   },
   {
     code: "ru",
     name: "Русский",
     locale: "ru-RU",
-    load: () => Promise.all([import("./ru"), import("moment/locale/ru"), import("react-day-picker/locale/ru")]),
+    load: () => Promise.all([import("./ru"), import("dayjs/locale/ru.js"), import("react-day-picker/locale/ru")]),
     calendar: "ru",
   },
   {
@@ -86,7 +86,7 @@ export const LANGUAGES = [
     locale: "ur-PK-u-nu-latn",
     rtl: true,
     // The calendar has no Urdu: its months and days stay in English
-    load: () => Promise.all([import("./ur"), import("moment/locale/ur")]),
+    load: () => Promise.all([import("./ur"), import("dayjs/locale/ur.js")]),
   },
 ];
 
@@ -164,11 +164,8 @@ export const setLanguage = async (code) => {
   current = language;
   dictionary = loaded[0] ? loaded[0].default : null;
   calendarLocale = loaded[2] && language.calendar ? loaded[2][language.calendar] : undefined;
-  moment.locale(language.moment || language.code);
-  // Dates always show Latin digits, like the numbers (moment writes Arabic, Hindi and Bengali digits by default)
-  if (moment.locale() !== "en") {
-    moment.updateLocale(moment.locale(), { postformat: (text) => text });
-  }
+  // Dates keep Latin digits in every language, like the numbers (dayjs only converts them with a plugin that is not loaded)
+  dayjs.locale(language.dates || language.code);
   if (typeof document !== "undefined") {
     document.documentElement.lang = language.code;
     document.documentElement.dir = language.rtl ? "rtl" : "ltr";

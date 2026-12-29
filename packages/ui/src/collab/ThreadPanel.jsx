@@ -1,5 +1,5 @@
 import React from "react";
-import moment from "moment";
+import dayjs from "../helpers/dates";
 import { X } from "lucide-react";
 import { Avatar, Button, Tooltip } from "@/ui";
 
@@ -74,7 +74,7 @@ const ThreadPanel = ({ currentUser }) => {
             <ol className="m-0 flex list-none flex-col gap-4 p-0">
               {comments.map((comment) => {
                 const name = userName(comment.user_id);
-                const date = moment(comment.created_date);
+                const date = dayjs(comment.created_date);
                 return (
                   <li key={comment._id} className="group/comment relative flex gap-2.5">
                     {isAuthor(comment.user_id, currentUser) && (

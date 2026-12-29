@@ -394,7 +394,7 @@ set `dir="rtl"` on the page. Numbers and dates always use Latin digits.
   `t("Delete {name}", { name })`, `tn(one, other, count)` for plurals, `tx(text, { el: <b/> })`
   with React elements, `msg("…")` for a text written at the top level of a module and translated
   later with `t(value)`. Each language has its dictionary in `src/i18n/<code>/` (one file per
-  area, `common.js` for a text several areas use), loaded on demand with the dates of moment and
+  area, `common.js` for a text several areas use), loaded on demand with the dates of dayjs and
   the calendar of that language: only the language in use is downloaded. A plural entry is
   `[one, other]`, or its forms by plural category (`{ one, few, many, other }` in Russian, six in
   Arabic, `{ other }` in Chinese). A text without translation stays in English. Numbers go

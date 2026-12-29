@@ -1,6 +1,6 @@
 // Texts used in several areas of the interface
 export default {
-  // Formats of the dates (tokens of moment): the day first and no leading zero in Russian
+  // Formats of the dates (tokens of dayjs): the day first and no leading zero in Russian
   "DD MMM YYYY": "D MMM YYYY",
   "DD MMM YYYY, HH:mm": "D MMM YYYY, HH:mm",
   Save: "Сохранить",

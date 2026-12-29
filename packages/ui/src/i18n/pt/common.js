@@ -1,6 +1,6 @@
 // Texts used in several areas of the interface
 export default {
-  // Formats of the dates (tokens of moment): the day first and no leading zero in French
+  // Formats of the dates (tokens of dayjs): the day first and no leading zero in French
   "DD MMM YYYY": "D [de] MMM [de] YYYY",
   "DD MMM YYYY, HH:mm": "D [de] MMM [de] YYYY, HH:mm",
   Save: "Salvar",
