@@ -1,6 +1,6 @@
 {
   "name": "backdesk",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Self-hosted admin panel for your backend: from your Mongoose or Sequelize models, or straight from your PostgreSQL, MySQL or SQLite database (Prisma, Drizzle, any ORM). One line to mount in Express, or run on its own. With an MCP server for AI agents.",
   "author": "Marc Delalonde",
   "license": "SEE LICENSE IN LICENSE.md",

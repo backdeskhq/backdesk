@@ -4,6 +4,40 @@ What changes for the people who install Backdesk, version by version. "Behaviour
 ones to read before an upgrade: what an existing installation does differently without touching its
 configuration.
 
+## 0.4.0 (2026-12-29)
+
+### Behaviour changes
+
+- **A filter on a value an enum does not have is refused** (Sequelize): `status is "nope"` answers
+  `"nope" is not a value of the field "status" (paid, open, …)` instead of an empty list. PostgreSQL
+  used to fail the whole query with its own error. Filters on a value the field has, or on no value,
+  are not affected, and neither is Mongoose.
+- **PostgreSQL arrays are shown as lists** (Sequelize `ARRAY`): labels for an array of texts, a JSON
+  editor for the others. They used to be shown as plain text.
+
+### Added
+
+- **Without models, straight from your database.** `backdesk({ database: process.env.DATABASE_URL })`
+  reads the tables of a PostgreSQL, MySQL, MariaDB or SQLite database at boot: columns, types, enums,
+  primary keys and foreign keys. For apps written with Prisma, Drizzle, TypeORM, Kysely or plain SQL,
+  which have no Mongoose or Sequelize model to pass. It needs `sequelize` and the driver of the
+  database (`npm install backdesk sequelize pg`), but no model to write.
+  - `database` can be `{ url, tables, exclude, tableOptions, options }`: which tables to show, and
+    per table a slug, actions, segments and rights.
+  - Writes go to the database, not through the ORM of your app: its validations and hooks do not run,
+    the constraints of the database do. `createdAt` / `updatedAt` are set at each write, and a text or
+    UUID primary key without a default in the database (Prisma's `@default(cuid())`) gets a random
+    UUID.
+  - Tables without a primary key, tables of migration tools, binary columns and schemas other than
+    the default one are left out. MongoDB still needs Mongoose models.
+- **`backdesk.web(options)`**: the same panel as a fetch handler, `async (Request) => Response`, for
+  Next.js route handlers, Hono and other frameworks that are not Express. Same options, plus
+  `basePath` and `trustProxy`. Node.js runtime only.
+- **`npx backdesk start`**: the panel as a server of its own, for a back end in another language. The
+  options go in a `backdesk.config.js` file, or in three environment variables (`DATABASE_URL`,
+  `BACKDESK_ADMIN_EMAIL`, `BACKDESK_ADMIN_PASSWORD`).
+- **TypeScript types** are shipped with the package: `import type { Options } from 'backdesk'`.
+
 ## 0.3.0 (2026-12-29)
 
 ### Behaviour changes
