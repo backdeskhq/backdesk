@@ -116,6 +116,38 @@ describe('direct connection', () => {
   });
 });
 
+describe('backdesk.web', () => {
+  test('answers a Request with a Response: the page, its files, a session and a write', async () => {
+    const admin = backdesk.web({ database: url, basePath: '/admin', silent: true, users: [{ ...OWNER, role: 'admin' }] });
+    const json = { ...XHR, 'Content-Type': 'application/json' };
+    try {
+      const page = await admin(new Request('http://localhost/admin'));
+      expect(page.status).toBe(200);
+      expect(page.headers.get('content-type')).toContain('text/html');
+
+      const login = await admin(new Request('http://localhost/admin/api/auth/login', {
+        method: 'POST', headers: json, body: JSON.stringify({ email: OWNER.email, password: OWNER.password })
+      }));
+      expect(login.status).toBe(200);
+      const cookie = login.headers.getSetCookie().map(entry => entry.split(';')[0]).join('; ');
+      expect(login.headers.getSetCookie()[0]).toContain('Path=/admin');
+
+      const created = await admin(new Request('http://localhost/admin/api/models/user/create', {
+        method: 'POST', headers: { ...json, cookie }, body: JSON.stringify({ data: { email: 'web@example.com' } })
+      }));
+      expect(created.status).toBe(200);
+      const list = await admin(new Request('http://localhost/admin/api/models/user?search=web%40', { headers: { cookie } }));
+      expect((await list.json()).data.map(user => user.email)).toEqual(['web@example.com']);
+
+      expect((await admin(new Request('http://localhost/admin/api/models/user'))).status).toBe(401);
+      expect((await admin(new Request('http://localhost/elsewhere'))).status).toBe(404);
+    }
+    finally {
+      await admin.backdesk.close();
+    }
+  });
+});
+
 describe('npx backdesk start', () => {
   test('serves the panel at the root, from the environment', async () => {
     const env = { DATABASE_URL: url, BACKDESK_ADMIN_EMAIL: OWNER.email, BACKDESK_ADMIN_PASSWORD: OWNER.password, PORT: '0' };

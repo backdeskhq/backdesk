@@ -45,7 +45,8 @@ Start your app, open `/admin` and sign in. Who has access is part of your code, 
 the same in every environment. Without `users` (or `auth`), the admin panel shows the
 snippet to add and nobody can sign in.
 
-Requirements: Node >= 18, Express 4 or 5, Mongoose >= 5.9 or Sequelize >= 6.
+Requirements: Node >= 18, Express 4 or 5, Mongoose >= 5.9 or Sequelize >= 6. The package
+ships its TypeScript types (`import type { Options } from 'backdesk'`).
 
 ### Without models: straight from the database
 
@@ -69,9 +70,44 @@ app.use('/admin', backdesk({
 Sequelize is only the engine Backdesk talks to the database with: you write no model. See
 "Direct connection" below for what is read and what is written.
 
-### Without an Express app: `npx backdesk start`
+### In Next.js, Hono or another framework: `backdesk.web`
 
-For another framework or another language, the panel runs as a server of its own. The
+`backdesk.web(options)` is the same panel as a fetch handler, `async (Request) => Response`.
+It takes the same options, plus `basePath` (where you serve it) and `trustProxy`.
+
+```js
+// Next.js: app/admin/[[...path]]/route.js
+import backdesk from 'backdesk';
+
+const admin = backdesk.web({
+  database: process.env.DATABASE_URL,
+  basePath: '/admin',
+  trustProxy: 1, // behind a platform or a proxy (see "Behind a reverse proxy")
+  users: [{ email: 'you@acme.com', role: 'admin', password: process.env.ADMIN_PASSWORD }]
+});
+
+export { admin as GET, admin as POST, admin as PUT, admin as DELETE };
+```
+
+```js
+// next.config.mjs: Backdesk serves its own files, it must not be bundled
+export default { serverExternalPackages: ['backdesk'] };
+```
+
+```js
+// Hono
+app.all('/admin', c => admin(c.req.raw));
+app.all('/admin/*', c => admin(c.req.raw));
+```
+
+The panel is built at the first request, not when the file is loaded, so a build that has no
+access to the database still passes. It needs the Node.js runtime (not an edge runtime) and a
+process that stays up between requests to keep its connections: on a serverless platform each
+cold start reads the tables again.
+
+### Without any app: `npx backdesk start`
+
+For another language, or to keep the panel apart, it runs as a server of its own. The
 options go in a `backdesk.config.js` file next to your app:
 
 ```js
@@ -396,7 +432,7 @@ the mount path (only its SHA-256 is stored, 30 days sliding); every write needs 
 20 per email lock it from every IP; only an HMAC of a sign-in code is stored.
 
 **Behind a reverse proxy** (nginx, a load balancer, a PaaS), tell Express to trust it:
-`app.set('trust proxy', 1)`. Without it every visitor is seen with the address of the proxy:
+`app.set('trust proxy', 1)` (with `backdesk.web` or `backdesk start`, the `trustProxy: 1` option). Without it every visitor is seen with the address of the proxy:
 the limit of failed logins is shared by everyone, `authorizedIps` cannot work and the session
 cookie is not marked `Secure`. Backdesk warns in the console when it sees this.
 
@@ -467,8 +503,9 @@ them, on one of these:
 - an Express app with Mongoose (MongoDB) or Sequelize models: the panel is mounted in the app
   and writes through your models, with their validations and hooks;
 - any app on PostgreSQL, MySQL, MariaDB or SQLite, whatever its ORM (Prisma, Drizzle, TypeORM,
-  Kysely, plain SQL) or its language: the panel reads the tables from the database, mounted in
-  an Express app or run on its own with `npx backdesk start`.
+  Kysely, plain SQL), its framework or its language: the panel reads the tables from the
+  database, mounted in an Express app, served from Next.js or Hono with `backdesk.web`, or run
+  on its own with `npx backdesk start`.
 
 It does not fit MongoDB without Mongoose, or a team that wants to design its own screens: you
 choose what the UI shows (columns, fields, actions, dashboards), not how it is built.

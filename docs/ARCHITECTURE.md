@@ -13,6 +13,7 @@ The name lives in one place per package (`packages/backdesk/src/brand.js`, `pack
 ```
 packages/backdesk/      the npm package "backdesk" (CommonJS, Node >= 18)
   index.js              public entry: module.exports = backdesk(options) -> express.Router
+  index.d.ts            TypeScript types of the public API, written by hand: update them with the options
   src/brand.js          name, cookie name, table name, header prefix
   src/store/            `_backdesk` storage: index.js (interface) + mongoose.js + sequelize.js + memory.js (tests)
   src/auth/             config (`users`, `roles`, `auth`), sessions, passwords (scrypt), login codes, brute force
@@ -23,6 +24,7 @@ packages/backdesk/      the npm package "backdesk" (CommonJS, Node >= 18)
   src/connectors/sequelize/  data connector (ex adminmate-express-sequelize/src)
   src/direct/           `database` option: reads the tables and defines Sequelize models for the connector above
   src/standalone.js     `npx backdesk start`: an Express server around the router, from backdesk.config.js
+  src/web.js            `backdesk.web(options)`: the router as a fetch handler, (Request) => Response
   src/license/          offline Ed25519 license verification
   ui/                   built UI (output of packages/ui, gitignored, shipped in the npm tarball)
   test/
@@ -115,6 +117,22 @@ a configuration error is not. `router.backdesk.close()` closes the connection.
 - PostgreSQL `timestamp without time zone` (OID 1114): parsed as UTC, by a parser set on the
   connection manager of this Sequelize instance only, never on the `pg` module.
 - `tableOptions[table]` is spread into the entry of `models`: `{ slug, actions, segments, options }`.
+
+### Fetch handler (`backdesk.web(options)`, `src/web.js`)
+
+For the hosts that are not Express (Next.js route handlers, Hono, Bun…). Same options, plus
+`basePath` (the mount path cannot be read from a `Request`) and `trustProxy`. The panel stays
+the Express router, mounted in an Express app that never listens: each `Request` becomes an
+`http.IncomingMessage` (fake socket, body already read, 2 MB at most) and an
+`http.ServerResponse` whose `write` / `end` keep the bytes, returned as a `Response`. Responses
+are buffered, not streamed.
+
+The router is built at the first request (or at the first read of `handler.backdesk`), not at
+the call: Next.js loads the route files during `next build`, without the database. A wrong
+option therefore throws at each request instead of at boot.
+
+`app.set('backdesk host', true)` marks the Express apps Backdesk creates itself (here and in
+the standalone server), so that the proxy warning names the `trustProxy` option.
 
 ### Standalone (`npx backdesk start`, `src/standalone.js`)
 

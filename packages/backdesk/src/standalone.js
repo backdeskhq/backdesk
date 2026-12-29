@@ -111,6 +111,7 @@ const start = async ({ args = [], env = process.env, cwd = process.cwd() } = {})
 
   const app = express();
   app.disable('x-powered-by');
+  app.set('backdesk host', true);
   // Behind a reverse proxy: the address of the visitor and https are read from its headers
   if (typeof config.trustProxy !== 'undefined') {
     app.set('trust proxy', config.trustProxy);

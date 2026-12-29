@@ -296,7 +296,9 @@ const build = (options = {}) => {
       proxyChecked = true;
       const trust = req.app && typeof req.app.get === 'function' ? req.app.get('trust proxy') : true;
       if (!trust) {
-        console.warn(`${brand.logPrefix} This app seems to run behind a proxy (X-Forwarded-For header) that Express does not trust: every visitor is seen with the IP address of the proxy, so the limit of failed sign-ins is shared by everyone, "authorizedIps" cannot work and the session cookie is not marked Secure. Add app.set('trust proxy', 1) to your app (or the value that matches your proxies: https://expressjs.com/en/guide/behind-proxies.html).`);
+        // With backdesk.web() or `backdesk start` there is no Express app of the host: the setting is an option
+        const fix = req.app && req.app.get('backdesk host') ? 'Add trustProxy: 1 to the options' : 'Add app.set(\'trust proxy\', 1) to your app';
+        console.warn(`${brand.logPrefix} This app seems to run behind a proxy (X-Forwarded-For header) that is not trusted: every visitor is seen with the IP address of the proxy, so the limit of failed sign-ins is shared by everyone, "authorizedIps" cannot work and the session cookie is not marked Secure. ${fix} (or the value that matches your proxies: https://expressjs.com/en/guide/behind-proxies.html).`);
       }
     }
     next();
@@ -470,6 +472,8 @@ const backdesk = (options = {}) => {
 
 module.exports = backdesk;
 module.exports.default = backdesk;
+// The same panel as a fetch handler, `async (Request) => Response`, for Next.js, Hono, Bun… (src/web.js)
+module.exports.web = require('./src/web')(backdesk);
 // For the `password` of a user: a hash that can be committed instead of the plain text
 module.exports.hashPassword = password => passwords.hash(String(password));
 module.exports.memoryStore = () => storeLib.memory();

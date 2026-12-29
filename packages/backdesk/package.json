@@ -12,11 +12,13 @@
   "homepage": "https://backdesk.dev",
   "bugs": "https://github.com/backdeskhq/backdesk/issues",
   "main": "index.js",
+  "types": "index.d.ts",
   "bin": {
     "backdesk": "bin/backdesk.js"
   },
   "files": [
     "index.js",
+    "index.d.ts",
     "bin",
     "src",
     "ui",
@@ -34,6 +36,8 @@
     "prisma",
     "drizzle",
     "typeorm",
+    "nextjs",
+    "hono",
     "mongodb",
     "postgresql",
     "mysql",

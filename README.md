@@ -47,7 +47,7 @@ app.use('/admin', backdesk({
 }));
 ```
 
-Without an Express app, the same options go in a `backdesk.config.js` file and `npx backdesk start` serves the panel.
+In Next.js, Hono or another framework, `backdesk.web(options)` is the same panel as a `Request → Response` handler. Without any app, the options go in a `backdesk.config.js` file and `npx backdesk start` serves the panel.
 
 ![The invoices of the demo, with their segments, search and filters](docs/screenshots/data.png)
 
@@ -59,8 +59,9 @@ them, on one of these:
 - an Express app with Mongoose (MongoDB) or Sequelize models: the panel is mounted in the app
   and writes through your models, with their validations and hooks;
 - any app on PostgreSQL, MySQL, MariaDB or SQLite, whatever its ORM (Prisma, Drizzle, TypeORM,
-  Kysely, plain SQL) or its language: the panel reads the tables from the database, mounted in
-  an Express app or run on its own with `npx backdesk start`.
+  Kysely, plain SQL), its framework or its language: the panel reads the tables from the
+  database, mounted in an Express app, served from Next.js or Hono with `backdesk.web`, or run
+  on its own with `npx backdesk start`.
 
 It does not fit MongoDB without Mongoose, or a team that wants to design its own screens: you
 choose what the UI shows (columns, fields, actions, dashboards), not how it is built.

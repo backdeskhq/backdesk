@@ -1,8 +1,8 @@
 # Backdesk
 
 A self-hosted admin panel: an npm package mounted in the host Express app
-(`app.use('/admin', backdesk({ models, users }))`), or run on its own (`npx backdesk start`), that ships the UI, the
-API and an MCP server for AI agents. The data come from the Mongoose or Sequelize models of the host, or straight
+(`app.use('/admin', backdesk({ models, users }))`), served as a fetch handler (`backdesk.web`, for Next.js or Hono)
+or run on its own (`npx backdesk start`), that ships the UI, the API and an MCP server for AI agents. The data come from the Mongoose or Sequelize models of the host, or straight
 from its SQL database (`database: url`) when it has none (Prisma, Drizzle, another language).
 **The whole configuration lives in the host's code**; the `_backdesk` table of its database only keeps activity
 (feed, sessions, agent keys and logs, profiles). The Pro features are unlocked by a license key verified offline
@@ -47,6 +47,7 @@ On a real database: `BACKDESK_TEST_DB=postgres://… npx jest test/connectors te
 - The server never does `require('mongoose')` nor `require('sequelize')`: it goes through the models it receives
   (`model.base` / `model.db`, `model.sequelize`). Two copies of an ORM do not share their connections.
   One exception: `src/direct/` (the `database` option), where there is no model of the host to go through.
+- A new or changed option goes in `packages/backdesk/index.d.ts` too: the types are written by hand.
 - The name of the product lives in `packages/backdesk/src/brand.js` and `packages/ui/src/brand/`.
 - Tests: for critical bugs and key flows only, not one per change.
 - Deprecated React API: migrate, do not silence.
