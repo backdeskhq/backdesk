@@ -380,8 +380,17 @@ const start = async () => {
     res.type('application/javascript').send(bar);
   });
 
+  // A sandbox is opened for a page asked by a browser only: a health check, a script or a scanner that fetches the
+  // address gets a line of text, not a copy of the database
   const open = async (req, res) => {
+    if (!String(req.get('Accept') || '').includes('text/html')) {
+      return res.type('text/plain').send('Backdesk live demo: open this address in a browser.\n');
+    }
+    const before = sandboxes.size;
     const sandbox = await sandboxFor(req);
+    if (sandboxes.size > before) {
+      console.log(`Sandbox ${sandbox.id} opened (${sandboxes.size} alive) for ${addressOf(req)}, ${String(req.get('User-Agent') || 'no user agent').slice(0, 120)}`);
+    }
     const secure = req.secure ? '; Secure' : '';
     res.setHeader('Set-Cookie', `${COOKIE}=${sandbox.id}; Path=/; Max-Age=${Math.floor(IDLE_TTL / 1000)}; HttpOnly; SameSite=Lax${secure}`);
     // The first page: a dashboard says more than a list
