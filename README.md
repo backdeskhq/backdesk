@@ -21,7 +21,7 @@ MariaDB, SQLite). No account, no project id, no secret to copy, no call to any e
 service. Free for any number of users; custom roles, AI agents, single sign-on and the IP
 allow-list are in Pro, a one-time purchase.
 
-[Website](https://backdesk.dev) · [Documentation](https://backdesk.dev/docs/) · [Pricing](https://backdesk.dev/pricing/) · [npm](https://www.npmjs.com/package/backdesk) · [llms.txt](https://backdesk.dev/llms.txt)
+[Live demo](https://demo.backdesk.dev) · [Website](https://backdesk.dev) · [Documentation](https://backdesk.dev/docs/) · [Pricing](https://backdesk.dev/pricing/) · [npm](https://www.npmjs.com/package/backdesk) · [llms.txt](https://backdesk.dev/llms.txt)
 
 ![A dashboard of the demo: revenue, paying customers, invoices paid per month](docs/screenshots/dashboard.png)
 
@@ -83,7 +83,7 @@ This repository holds the package, its UI and the demos.
 | --- | --- |
 | [`packages/backdesk/`](packages/backdesk/) | The npm package: server, Mongoose and Sequelize connectors, MCP server. Its [README](packages/backdesk/README.md) is the user documentation. |
 | [`packages/ui/`](packages/ui/) | The React UI, compiled into `packages/backdesk/ui`. See [DEV.md](packages/ui/DEV.md). |
-| [`examples/sqlite/`](examples/sqlite/) | Demo with Sequelize and SQLite, sample data included. |
+| [`examples/sqlite/`](examples/sqlite/) | Demo with Sequelize and SQLite, sample data included. `public.js` is the same demo as it runs on [demo.backdesk.dev](https://demo.backdesk.dev): no account, one private copy of the data per visitor. |
 | [`examples/mongoose/`](examples/mongoose/) | Demo with Mongoose, on an in-memory MongoDB. |
 | [`examples/standalone/`](examples/standalone/) | Demo without models nor host app: `npx backdesk start` on the database of the SQLite demo. |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | The technical contract: options, storage, auth, API, MCP. |

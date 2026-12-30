@@ -5,7 +5,8 @@
   "description": "Backdesk demo: an Express app with Sequelize and SQLite (Orvana, a fictional SaaS), zero setup",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "public": "node public.js"
   },
   "dependencies": {
     "backdesk": "*",
