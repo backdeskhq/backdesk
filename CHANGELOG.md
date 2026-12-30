@@ -4,7 +4,7 @@ What changes for the people who install Backdesk, version by version. "Behaviour
 ones to read before an upgrade: what an existing installation does differently without touching its
 configuration.
 
-## Unreleased
+## 0.4.1 (2026-12-30)
 
 ### Fixed
 
