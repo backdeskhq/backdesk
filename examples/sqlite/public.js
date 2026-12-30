@@ -324,10 +324,15 @@ const rateLimit = (req, res, next) => {
 };
 
 // The sandbox of a new visit: the one of the cookie when it is still there, else a new one
-const sandboxFor = async req => {
+const sandboxOfCookie = req => {
   const fromCookie = (req.get('Cookie') || '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([\\w-]{6,20})`));
-  if (fromCookie && sandboxes.has(fromCookie[1])) {
-    return sandboxes.get(fromCookie[1]);
+  return fromCookie && sandboxes.has(fromCookie[1]) ? sandboxes.get(fromCookie[1]) : null;
+};
+
+const sandboxFor = async (req, fresh) => {
+  const known = fresh ? null : sandboxOfCookie(req);
+  if (known) {
+    return known;
   }
 
   const visitor = visitorOf(req);
@@ -374,37 +379,101 @@ const start = async () => {
 
   app.use(rateLimit);
 
+  // The waiting page has no icon of its own
+  app.get('/favicon.ico', (req, res) => {
+    res.status(204).end();
+  });
+
   // The note shown over the panel (public-bar.js)
   app.get('/demo-bar.js', (req, res) => {
     res.setHeader('Cache-Control', 'no-cache');
     res.type('application/javascript').send(bar);
   });
 
-  // A sandbox is opened for a page asked by a browser only: a health check, a script or a scanner that fetches the
-  // address gets a line of text, not a copy of the database
-  const open = async (req, res) => {
+  // Opening a sandbox takes two steps: the address answers with a small waiting page, and the script of that page
+  // asks for the sandbox. Scanners fetch every address they find, most often under the name of a browser, but they
+  // do not run scripts: they get a page of a few bytes, not a copy of the database.
+  const sandboxUrl = sandbox => `/s/${sandbox.id}/admin/dashboard/revenue`;
+
+  const waitingPage = fresh => `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Backdesk live demo</title>
+<style>
+  html { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #15151a; color: #b9b9c6; font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { text-align: center; padding: 24px; }
+  h1 { margin: 0 0 6px; font-size: 17px; font-weight: 600; color: #fff; }
+  a { color: #9aa7ff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Opening your demo…</h1>
+  <p id="note">A private copy of the data is being prepared.</p>
+  <noscript><p>The demo needs JavaScript: it is a web app. <a href="${SITE_URL}">Back to the website</a></p></noscript>
+</main>
+<script>
+  fetch('/open${fresh ? '?fresh=1' : ''}', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+    .then(function (response) {
+      if (!response.ok) {
+        throw new Error('refused');
+      }
+      return response.json();
+    })
+    .then(function (answer) {
+      window.location.replace(answer.url);
+    })
+    .catch(function () {
+      document.getElementById('note').textContent = 'The demo could not be opened. Load this page again in a minute.';
+    });
+</script>
+</body>
+</html>
+`;
+
+  const sendWaitingPage = (req, res, fresh) => {
     if (!String(req.get('Accept') || '').includes('text/html')) {
       return res.type('text/plain').send('Backdesk live demo: open this address in a browser.\n');
     }
+    res.setHeader('Cache-Control', 'no-store');
+    res.type('text/html').send(waitingPage(fresh));
+  };
+
+  app.get('/', (req, res) => {
+    // A visitor who comes back goes straight to their sandbox
+    const known = sandboxOfCookie(req);
+    if (known) {
+      return res.redirect(sandboxUrl(known));
+    }
+    sendWaitingPage(req, res, false);
+  });
+
+  // A fresh sandbox, whatever the cookie says
+  app.get('/new', (req, res) => {
+    sendWaitingPage(req, res, true);
+  });
+
+  const open = async (req, res) => {
+    // Sent by the script of the waiting page only: a form or a link of another site cannot add this header
+    if (req.get('X-Requested-With') !== 'XMLHttpRequest') {
+      return res.status(400).json({ code: 'invalid_request', message: 'Open the demo from its page' });
+    }
     const before = sandboxes.size;
-    const sandbox = await sandboxFor(req);
+    const sandbox = await sandboxFor(req, req.query.fresh === '1');
     if (sandboxes.size > before) {
       console.log(`Sandbox ${sandbox.id} opened (${sandboxes.size} alive) for ${addressOf(req)}, ${String(req.get('User-Agent') || 'no user agent').slice(0, 120)}`);
     }
     const secure = req.secure ? '; Secure' : '';
     res.setHeader('Set-Cookie', `${COOKIE}=${sandbox.id}; Path=/; Max-Age=${Math.floor(IDLE_TTL / 1000)}; HttpOnly; SameSite=Lax${secure}`);
     // The first page: a dashboard says more than a list
-    res.redirect(`/s/${sandbox.id}/admin/dashboard/revenue`);
+    res.json({ url: sandboxUrl(sandbox) });
   };
 
-  app.get('/', (req, res, next) => {
-    open(req, res).catch(next);
-  });
-
-  // A fresh sandbox, whatever the cookie says
-  app.get('/new', (req, res, next) => {
-    res.setHeader('Set-Cookie', `${COOKIE}=; Path=/; Max-Age=0`);
-    req.headers.cookie = '';
+  app.post('/open', (req, res, next) => {
     open(req, res).catch(next);
   });
 

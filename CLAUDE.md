@@ -18,7 +18,7 @@ before touching the server or the UI.
 | `packages/backdesk/` | The published npm package (CommonJS): server, Mongoose and Sequelize connectors, compiled UI in `ui/` (ignored by git) |
 | `packages/ui/` | Source of the UI (React 18, Vite, Tailwind 3), compiled into `packages/backdesk/ui` |
 | `examples/sqlite/` | Demo with Express, Sequelize and SQLite, sample data "Orvana", settings and dashboards in `display.js` |
-| `examples/sqlite/public.js` | The public demo (demo.backdesk.dev, `Dockerfile` next to it): no login (`auth` option), one sandbox per visitor (a copy of a template database, its own panel at `/s/<id>/admin`, deleted after an hour), a history written at boot through the real API and MCP server, `public-bar.js` injected over the panel. Free agent queries (`can_query`) are refused there: SQLite has no query timeout |
+| `examples/sqlite/public.js` | The public demo (demo.backdesk.dev, `Dockerfile` next to it): no login (`auth` option), one sandbox per visitor (a copy of a template database, its own panel at `/s/<id>/admin`, deleted after an hour), a history written at boot through the real API and MCP server, `public-bar.js` injected over the panel. A sandbox is opened by the script of a waiting page (`POST /open`), never by a plain `GET /`: scanners found the host within minutes and opened one per request. Free agent queries (`can_query`) are refused there: SQLite has no query timeout |
 | `examples/mongoose/` | Demo with Express and Mongoose (mongodb-memory-server) |
 | `examples/standalone/` | Demo without models nor host app: `backdesk start` on the database of the SQLite demo |
 | `.github/workflows/ci.yml` | Lint and build of the UI, tests of the package on Node 18 / 20 / 22 |
