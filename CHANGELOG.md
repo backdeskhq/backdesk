@@ -4,6 +4,17 @@ What changes for the people who install Backdesk, version by version. "Behaviour
 ones to read before an upgrade: what an existing installation does differently without touching its
 configuration.
 
+## Unreleased
+
+### Fixed
+
+- **Labels for late payments are red**: `past_due`, `overdue`, `unpaid`, `expired`, `rejected` and `churned`
+  used to get a color drawn from their text, which could be green.
+- **An objective no longer runs out of a narrow card**: the target (`/ 350 000 $`) goes under the value when
+  both do not fit on one line.
+- **No more deprecation warning at install**: the CSV export no longer depends on `json2csv`, which is
+  not maintained. The exported file is the same.
+
 ## 0.4.0 (2026-12-29)
 
 ### Behaviour changes

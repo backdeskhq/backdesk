@@ -29,7 +29,21 @@ const successWords = [
   "done",
 ];
 const warningWords = ["in_progress", "sent", "asked", "in-wallet", "pending", "waiting"];
-const dangerWords = ["failed", "refused", "non", "warning", "error", "canceled", "cancelled"];
+const dangerWords = [
+  "failed",
+  "refused",
+  "rejected",
+  "non",
+  "warning",
+  "error",
+  "canceled",
+  "cancelled",
+  "past_due",
+  "overdue",
+  "unpaid",
+  "expired",
+  "churned",
+];
 
 // Color of the dot of a label: status words have a fixed color, other values a stable color from their text
 const labelDotColor = (value) => {

@@ -4,7 +4,6 @@
 //   { data: { all: true, search?, filters?, segment?, fields? } }  every item of a list, as it is searched and filtered
 //
 // Both give the same file, of 10,000 items at most; the second one says when it had to stop there.
-const { Parser } = require('json2csv');
 const guard = require('./guard');
 const invoke = require('./invoke');
 
@@ -15,6 +14,23 @@ const PAGE_SIZE = 1000;
 // A negative number is not one: Postgres and MySQL give their DECIMAL as strings ("-45.50"), and
 // a quote in front would turn the amount into text, which a sum then skips.
 const NEGATIVE_NUMBER = /^-\d+(\.\d+)?$/;
+
+// One CSV line per row: texts and dates between quotes (a quote is doubled), numbers and booleans as they
+// are, nothing for null and undefined. Same output as json2csv, which this replaces.
+const csvCell = value => {
+  if (value === null || typeof value === 'undefined') {
+    return '';
+  }
+  if (value instanceof Date) {
+    return isNaN(value.getTime()) ? '' : `"${value.toISOString()}"`;
+  }
+  if (typeof value === 'string') {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return String(value);
+};
+
+const toCsv = (fields, rows) => rows.map(row => fields.map(field => csvCell(row[field])).join(',')).join('\n');
 
 const neutralize = value => {
   if (typeof value === 'string' && /^[=+\-@\t\r]/.test(value) && !NEGATIVE_NUMBER.test(value)) {
@@ -122,8 +138,7 @@ module.exports = (_conf, api) => {
       return row;
     });
 
-    const json2csv = new Parser({ fields, header: false });
-    const csv = json2csv.parse(rows);
+    const csv = toCsv(fields, rows);
 
     // Add the quote-free csv header
     const finalCsv = fields.join(',') + '\n' + csv;

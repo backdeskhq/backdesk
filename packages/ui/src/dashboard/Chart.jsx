@@ -417,11 +417,14 @@ const Chart = (props) => {
     const currencyField = getChartCurrencyField(props.chart);
     return (
       <div>
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-2xl font-semibold tabular-nums tracking-[-0.02em] text-foreground">
+        {/* In a narrow card, the objective goes under the value instead of running out of the card */}
+        <div className="flex flex-wrap items-baseline gap-x-1.5">
+          <span className="whitespace-nowrap text-2xl font-semibold tabular-nums tracking-[-0.02em] text-foreground">
             {formatAmount(state.chart.data, currencyField)}
           </span>
-          <span className="text-sm tabular-nums text-muted">/ {formatAmount(objective, currencyField)}</span>
+          <span className="whitespace-nowrap text-sm tabular-nums text-muted">
+            / {formatAmount(objective, currencyField)}
+          </span>
         </div>
         <div
           className="mt-3 h-2 overflow-hidden rounded-full bg-fill"
