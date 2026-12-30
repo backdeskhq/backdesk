@@ -9,6 +9,10 @@ ENV NODE_ENV=production
 WORKDIR /app
 
 COPY package.json ./
+# package.json asks for any version of `backdesk`, so it does not change when one is published, and Docker
+# would reuse the cached `npm install` with the old version. This file changes with each release: the
+# install below runs again.
+ADD https://registry.npmjs.org/backdesk/latest /tmp/backdesk-latest.json
 RUN npm install --omit=dev --no-audit --no-fund && npm cache clean --force
 
 COPY models.js seed.js admin.js display.js public.js public-bar.js ./
